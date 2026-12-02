@@ -64,6 +64,20 @@ create table occupation_job_zones (
   job_zone      smallint references job_zone_reference(job_zone)
 );
 
+-- 8. Alternate / reported job titles (recall crosswalk)
+--    O*NET "Job Titles": the real-world titles people use, mapped to an occupation — so a
+--    search for "data analyst" reaches Data Scientists / Business Intelligence Analysts /
+--    Statisticians even though no occupation is literally titled "Data Analyst".
+--    Read-only, server-side, like the rest.
+create table occupation_job_titles (
+  id            bigint generated always as identity primary key,
+  onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
+  job_title     text not null,
+  source_count  smallint  -- how many O*NET sources reported this title; used as a
+                          -- ranking tiebreak so more commonly-reported matches lead
+);
+create index on occupation_job_titles (onet_soc_code);
+
 -- Row-Level Security: these are read-only reference tables, read ONLY by our server.
 -- RLS on + no policies = the public/anon key cannot read or write; the server uses the
 -- service-role key (server-side only, like the OpenRouter key) to load and query.
@@ -73,6 +87,7 @@ alter table occupation_skills    enable row level security;
 alter table occupation_knowledge enable row level security;
 alter table occupation_interests enable row level security;
 alter table occupation_job_zones enable row level security;
+alter table occupation_job_titles enable row level security;
 alter table job_zone_reference   enable row level security;
 
 -- Grant the server role (used by the secret / service-role key) privileges on these

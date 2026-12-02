@@ -56,10 +56,27 @@ function likeContains(term: string): string {
   return `%${escaped}%`;
 }
 
+// Rank an alternate-title hit by how closely it matches the user's text, so an exact
+// title ("Data Analyst") outranks a partial one ("Supply Chain Data Analyst"):
+// 0 = exact, 1 = starts with the term, 2 = merely contains it.
+function exactnessRank(title: string, term: string): number {
+  const t = title.trim().toLowerCase();
+  const q = term.trim().toLowerCase();
+  if (t === q) return 0;
+  if (t.startsWith(q)) return 1;
+  return 2;
+}
+
 /**
  * 1. Find candidate occupations from free text (Option A: case-insensitive
- *    substring match). Title matches come first (strongest signal); if we still
- *    have room under `limit`, description matches fill the rest.
+ *    substring match), in order of signal strength until `limit` is filled:
+ *      1. occupation title        (strongest — a direct hit)
+ *      2. occupation description   (the term shows up in what the job is)
+ *      3. alternate / reported job titles (the O*NET crosswalk) — so a real-world
+ *         title like "data analyst", which is no occupation's title, still reaches
+ *         Data Scientists / Business Intelligence Analysts / Statisticians.
+ *    Each tier only runs if earlier ones left room, so it never disturbs a query
+ *    that already matched well.
  */
 export async function findOccupations(
   query: string,
@@ -91,6 +108,58 @@ export async function findOccupations(
   for (const row of byDesc.data ?? []) {
     if (!seen.has(row.onet_soc_code)) results.push(row);
   }
+  if (results.length >= limit) return results;
+
+  // Tier 3 — alternate / reported job titles. Match the user's text against O*NET's
+  // job-title crosswalk, prefer exact title hits, then map the winning codes back to
+  // occupations. Bounded by `.limit()`; the pattern is the same escaped value.
+  const byAltTitle = await supabase
+    .from("occupation_job_titles")
+    .select("onet_soc_code, job_title, source_count")
+    .ilike("job_title", pattern)
+    .limit(100);
+  if (byAltTitle.error) {
+    throw new Error(`findOccupations(jobTitle): ${byAltTitle.error.message}`);
+  }
+
+  // Rank hits by closeness (exact > starts-with > contains); break ties toward the title
+  // reported by more O*NET sources (more canonical), then by code for a stable order.
+  const ranked = (byAltTitle.data ?? [])
+    .map((r) => ({
+      code: r.onet_soc_code,
+      rank: exactnessRank(r.job_title, term),
+      sources: r.source_count ?? 0,
+    }))
+    .sort(
+      (a, b) =>
+        a.rank - b.rank || b.sources - a.sources || a.code.localeCompare(b.code),
+    );
+
+  const need = limit - results.length;
+  const pickedCodes: string[] = [];
+  for (const { code } of ranked) {
+    if (seen.has(code)) continue;
+    seen.add(code);
+    pickedCodes.push(code);
+    if (pickedCodes.length >= need) break;
+  }
+
+  if (pickedCodes.length > 0) {
+    const occ = await supabase
+      .from("occupations")
+      .select("onet_soc_code, title, description")
+      .in("onet_soc_code", pickedCodes);
+    if (occ.error) {
+      throw new Error(`findOccupations(jobTitle→occupation): ${occ.error.message}`);
+    }
+    // Preserve our ranked order — the `.in()` result order is not guaranteed.
+    const byCode = new Map((occ.data ?? []).map((o) => [o.onet_soc_code, o]));
+    for (const code of pickedCodes) {
+      const o = byCode.get(code);
+      if (o) results.push(o);
+    }
+  }
+
   return results;
 }
 
