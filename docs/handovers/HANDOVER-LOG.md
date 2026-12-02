@@ -77,11 +77,15 @@ assigned, so the FK is safe). Wages are intentionally absent.
   (GitHub link in; Vercel pending; Documents → homework-brief link). Reflections left blank
   (brief says write "What I Did / What I Learned" by hand — no AI).
 
-**In progress:** none — key in, decisions reconfirmed.
+**In progress:** **data retrieval layer built** on branch `feat/data-retrieval-layer`
+(`lib/data/supabase.ts` server-only client + `lib/data/onet.ts`: `findOccupations` [Option A
+ILIKE, title-first], `getOccupationProfile`, `matchByInterest`; added `server-only` dep).
+Build green; smoke-tested live (nurse → Registered Nurses; profile → skills/tasks/Job Zone 4;
+Realistic → outdoor/hands-on careers). **Pending Val's PR.**
 
-**Next (unchanged — the walking skeleton):** retrieval layer (`lib/data/`) → service layer
-(`app/api/chat/route.ts`, OpenRouter, key server-side) → chat UI → grounding/citation →
-Vercel deploy → README + hand-written reflections → two ADRs (SQL-not-KG; curated load).
+**Next (the walking skeleton continues):** service layer (`app/api/chat/route.ts`, OpenRouter,
+key server-side) → chat UI → grounding/citation → Vercel deploy → README + hand-written
+reflections → two ADRs (SQL-not-KG; curated load).
 
 **Reminders:** repo is **private** — make it public or add the instructor before submitting.
 Unpause the Studio `studio-pentest` Supabase project when convenient.
