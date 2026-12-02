@@ -45,9 +45,9 @@ const supabase = createClient(baseUrl, SUPABASE_SERVICE_ROLE_KEY.trim(), {
 
 // --- helpers -----------------------------------------------------------------
 
-function readCsv(file) {
+function readCsv(file, delimiter = ',') {
   const text = readFileSync(path.join(DATA, file), 'utf8');
-  return parse(text, { columns: true, skip_empty_lines: true, bom: true });
+  return parse(text, { columns: true, skip_empty_lines: true, bom: true, delimiter });
 }
 
 const num = (v) => (v === '' || v == null ? null : Number(v));
@@ -131,11 +131,32 @@ const jobZones = forKnownOccupation(
   }))
 );
 
+// Alternate / reported job titles — the O*NET "Job Titles" file. Kept in its original
+// tab-delimited form (unmodified source) so titles containing commas survive. This is what
+// lets a search for "data analyst" reach Data Scientists / Business Intelligence Analysts /
+// Statisticians, even though no occupation is titled that. We also keep a count of how many
+// O*NET "Source(s)" reported each title, used downstream to break ranking ties (a title
+// reported by more sources is a more canonical match for that occupation).
+const countSources = (s) =>
+  (s ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter((x) => x && x.toLowerCase() !== 'n/a').length;
+
+const jobTitles = forKnownOccupation(
+  readCsv('job_titles.txt', '\t').map((r) => ({
+    onet_soc_code: r['O*NET-SOC Code'],
+    job_title: r['Job Title'],
+    source_count: countSources(r['Source(s)']),
+  }))
+);
+
 // --- run ---------------------------------------------------------------------
 
 async function main() {
   console.log('Clearing existing rows (FK-safe order)...');
   for (const t of [
+    'occupation_job_titles',
     'occupation_job_zones',
     'occupation_interests',
     'occupation_knowledge',
@@ -155,6 +176,7 @@ async function main() {
   await insertBatched('occupation_knowledge', knowledge);
   await insertBatched('occupation_interests', interests);
   await insertBatched('occupation_job_zones', jobZones);
+  await insertBatched('occupation_job_titles', jobTitles);
 
   console.log('Done.');
 }

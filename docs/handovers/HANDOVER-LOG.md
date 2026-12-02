@@ -57,7 +57,40 @@ pushes herself in **GitHub Desktop** (don't commit from the CLI); when work is r
 **Data facts (O\*NET 31.0, loaded + verified):** occupations 1,016 · tasks (Core) 14,071 ·
 skills (IM) 9,100 · knowledge (IM) 30,030 · interests (OI/RIASEC) 5,538 · job_zones 923 ·
 job_zone_reference 4 (zones 2–5; zone 2 is labeled "Job Zone 1-2" — only zones 2–5 are ever
-assigned, so the FK is safe). Wages are intentionally absent.
+assigned, so the FK is safe) · job_titles (alternate/reported, ADR-0002) 54,269.
+Wages are intentionally absent.
+
+---
+
+## 2026-12-02 (cont. 3) — [Claude Code · Week 7 homework · this repo]
+
+**Deployed to Vercel (live). Then fixed retrieval recall with an alternate-title crosswalk (ADR-0002).**
+
+**Did:**
+- **Deployed to Vercel (production)** — env set (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+  `OPENROUTER_API_KEY`); live + verified (nurse → grounded & cited; pay → refused). The
+  `.vercel.app` URL is submittable (no custom domain needed). Live URL still to add to the
+  submission doc.
+- **Recall fix (ADR-0002).** Live testing showed real-world titles with no matching
+  occupation title (e.g. "data analyst") returned "no match" though O*NET covers the work.
+  Added O*NET's **"Job Titles"** crosswalk (54,269) as new table **`occupation_job_titles`
+  (`code`, `job_title`, `source_count`)** — table #8 in `db/schema.sql`, RLS + `service_role`
+  grant, loaded from the original tab-delimited file (`data/job_titles.txt`). `findOccupations`
+  is now **three-tier** (title → description → alternate titles); each tier only fills if
+  earlier ones leave room, so direct matches (nurse) are unchanged. Alt-title ranking:
+  exact > starts-with > contains, ties broken by O*NET source count (more canonical) then code.
+- Verified live: "data analyst" → **Statisticians (15-2041.00)** + related (BI Analysts,
+  Data Scientists…); nurse + pay controls unchanged; production build green.
+- Supabase migrations run: created `occupation_job_titles`, added `source_count`;
+  `npm run load` repopulated all tables (job titles = 54,269 rows).
+
+**In progress:** changes are **uncommitted** — Val commits/pushes/opens the PR in GitHub
+Desktop. Suggested branch: `feat/alt-title-recall`.
+
+**Next:** commit + PR → add the live Vercel URL to the submission doc → write the full
+**README** (still a 59-byte stub) → hand-written "What I Did / What I Learned" → remaining
+ADRs (SQL-not-KG; curated load). Reminder: make the repo public / add the instructor before
+submitting.
 
 ---
 
