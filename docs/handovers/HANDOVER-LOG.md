@@ -38,8 +38,8 @@ pushes herself in **GitHub Desktop** (don't commit from the CLI); when work is r
 **Credentials — `.env.local` (gitignored, never commit):**
 - `SUPABASE_URL` — project URL (Supabase → Settings → API). The loader tolerates a trailing `/rest/v1`.
 - `SUPABASE_SERVICE_ROLE_KEY` — the **secret** (`sb_secret_…`) key, server-side only.
-- `OPENROUTER_API_KEY` — **not set yet**; needed for the model call (Val to create a free OpenRouter
-  account + key).
+- `OPENROUTER_API_KEY` — **set**: created on OpenRouter, saved to `.env.local`, verified present.
+  Server-side only (never in the browser).
 - `.env.local.example` is the committed template.
 
 **Gotchas already hit + fixed:**
@@ -58,6 +58,33 @@ pushes herself in **GitHub Desktop** (don't commit from the CLI); when work is r
 skills (IM) 9,100 · knowledge (IM) 30,030 · interests (OI/RIASEC) 5,538 · job_zones 923 ·
 job_zone_reference 4 (zones 2–5; zone 2 is labeled "Job Zone 1-2" — only zones 2–5 are ever
 assigned, so the FK is safe). Wages are intentionally absent.
+
+---
+
+## 2026-12-02 — [Claude Code · Week 7 homework · this repo]
+
+**OpenRouter key set up; Notion submission + homework progress updated. Retrieval layer is next.**
+
+**Did:**
+- Created the OpenRouter account (Google sign-in) and saved the API key to `.env.local` as
+  `OPENROUTER_API_KEY` (verified present; server-side only). Added the var to `.env.local.example`.
+  Step 2 (service layer) is now unblocked — no missing keys.
+- Checked the build against the instructor's Week 7 brief. **Reconfirmed the wage/outlook call:**
+  the brief's requirement #6 lists wage/outlook, but O\*NET has no wage data (that's BLS), so we
+  **keep O\*NET-only and document it** — the bot says it doesn't cover pay ("say what I don't know").
+  A future add via BLS / CareerOneStop is possible but out of scope for the MVP.
+- Updated the Notion homework copy (added a Progress checklist) and the submission doc
+  (GitHub link in; Vercel pending; Documents → homework-brief link). Reflections left blank
+  (brief says write "What I Did / What I Learned" by hand — no AI).
+
+**In progress:** none — key in, decisions reconfirmed.
+
+**Next (unchanged — the walking skeleton):** retrieval layer (`lib/data/`) → service layer
+(`app/api/chat/route.ts`, OpenRouter, key server-side) → chat UI → grounding/citation →
+Vercel deploy → README + hand-written reflections → two ADRs (SQL-not-KG; curated load).
+
+**Reminders:** repo is **private** — make it public or add the instructor before submitting.
+Unpause the Studio `studio-pentest` Supabase project when convenient.
 
 ---
 
