@@ -1,0 +1,76 @@
+-- O*NET Career Coaching Chatbot — curated schema (Option A)
+-- Source data: O*NET 31.0 (CC BY 4.0). Salary/outlook intentionally excluded (BLS, not O*NET).
+--
+-- HOW TO RUN: paste into the Supabase SQL Editor and choose "Run without RLS"
+-- (this script enables RLS itself; "Run and enable RLS" mangles self-RLS scripts).
+
+-- 1. Occupations (the anchor)
+create table occupations (
+  onet_soc_code text primary key,
+  title         text not null,
+  description   text
+);
+
+-- 2. Tasks (Core tasks only)
+create table occupation_tasks (
+  id            bigint generated always as identity primary key,
+  onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
+  task          text not null
+);
+create index on occupation_tasks (onet_soc_code);
+
+-- 3. Skills (Importance scale only)
+create table occupation_skills (
+  id            bigint generated always as identity primary key,
+  onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
+  skill         text not null,
+  importance    numeric(4,2)
+);
+create index on occupation_skills (onet_soc_code);
+
+-- 4. Knowledge (Importance scale only)
+create table occupation_knowledge (
+  id             bigint generated always as identity primary key,
+  onet_soc_code  text not null references occupations(onet_soc_code) on delete cascade,
+  knowledge_area text not null,
+  importance     numeric(4,2)
+);
+create index on occupation_knowledge (onet_soc_code);
+
+-- 5. Interests (RIASEC, OI scale)
+create table occupation_interests (
+  id            bigint generated always as identity primary key,
+  onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
+  riasec_type   text not null,
+  score         numeric(4,2)
+);
+create index on occupation_interests (onet_soc_code);
+create index on occupation_interests (riasec_type);
+
+-- 6. Job zone reference (lookup: what each zone means)
+create table job_zone_reference (
+  job_zone     smallint primary key,
+  name         text,
+  education    text,
+  experience   text,
+  job_training text,
+  examples     text,
+  svp_range    text
+);
+
+-- 7. Occupation -> job zone
+create table occupation_job_zones (
+  onet_soc_code text primary key references occupations(onet_soc_code) on delete cascade,
+  job_zone      smallint references job_zone_reference(job_zone)
+);
+
+-- Row-Level Security: these are read-only reference tables, read ONLY by our server.
+-- RLS on + no policies = the public/anon key cannot read or write; the server uses the
+-- service-role key (server-side only, like the OpenRouter key) to load and query.
+alter table occupations          enable row level security;
+alter table occupation_tasks     enable row level security;
+alter table occupation_skills    enable row level security;
+alter table occupation_knowledge enable row level security;
+alter table occupation_interests enable row level security;
+alter table occupation_job_zones enable row level security;
+alter table job_zone_reference   enable row level security;
