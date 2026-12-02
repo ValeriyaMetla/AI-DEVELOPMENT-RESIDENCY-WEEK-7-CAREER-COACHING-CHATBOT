@@ -61,6 +61,34 @@ assigned, so the FK is safe). Wages are intentionally absent.
 
 ---
 
+## 2026-12-02 (cont.) — [Claude Code · Week 7 homework · this repo]
+
+**Service layer built (two-step chain, Gemini 2.5 Flash Lite) + ADR-0001. Chat UI is next.**
+
+**Did:**
+- Chose the model: **`google/gemini-2.5-flash-lite`** via OpenRouter (~$0.0006/question; "you be
+  the judge" — swap is one line). Recorded in **ADR-0001** (new `docs/adr/` + README).
+- Built the service layer on branch `feat/service-layer` (off the retrieval branch):
+  `lib/data/openrouter.ts` (model call treated as an outside data source, key server-side),
+  `lib/domain/coach.ts` (two-step chain: extract intent → retrieve → grounded, cited answer),
+  `app/api/chat/route.ts` (POST; input validated + length-capped; fails safe).
+- Build green; tested live end-to-end: "nurse skills" → cites Registered Nurses + skills/education;
+  "likes outdoors" → Realistic matches (Landscaping, Tree Trimmers); "software engineer pay" →
+  correctly refuses (no wage data). Closed-RAG + "say I don't know" both working.
+
+**In progress:** two stacked PRs — **retrieval** (`feat/data-retrieval-layer`) then **service**
+(`feat/service-layer`, branched off it). **Merge retrieval → main first**, so the service PR shows
+only service changes.
+
+**Next:** chat UI (`app/page.tsx` calls `/api/chat`; show the answer + cited occupation(s) + a
+loading state) → Vercel deploy → README + hand-written reflections → the remaining two ADRs
+(SQL-not-KG; curated load).
+
+**Known refinement (not a blocker):** O*NET's RIASEC "Realistic" is broader than "outdoors", so an
+interest match can include non-outdoor jobs; the model filters sensibly, but we could tighten later.
+
+---
+
 ## 2026-12-02 — [Claude Code · Week 7 homework · this repo]
 
 **OpenRouter key set up; Notion submission + homework progress updated. Retrieval layer is next.**
