@@ -1,0 +1,165 @@
+// Loads the curated O*NET data from /data CSVs into the Supabase tables.
+//
+// Curation (Option A): only the slices the chatbot needs.
+//   - skills / knowledge -> Importance (IM) scale only
+//   - tasks              -> Core tasks only
+//   - interests          -> Occupational Interest (OI) scale (the 6 RIASEC types)
+//   - salary/outlook     -> intentionally NOT loaded (not in O*NET; it's BLS)
+//
+// Safe to re-run: each table is cleared first, then reloaded (FK-safe order).
+// Reads Supabase credentials from .env.local; the service-role key stays server-side.
+
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parse } from 'csv-parse/sync';
+import { createClient } from '@supabase/supabase-js';
+import { config } from 'dotenv';
+import WebSocket from 'ws';
+
+// Node 20 has no global WebSocket; the Supabase client initializes a realtime
+// client that needs one at startup, even though this loader never uses realtime.
+// Provide it from the `ws` package so the loader runs on Node 20. (Node 22+ has it built in.)
+globalThis.WebSocket ??= WebSocket;
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(__dirname, '..');
+const DATA = path.join(ROOT, 'data');
+
+config({ path: path.join(ROOT, '.env.local') });
+
+const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env;
+if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+  console.error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local');
+  console.error('Copy .env.local.example to .env.local and fill in the values.');
+  process.exit(1);
+}
+
+// Accept the base project URL even if the dashboard copy added a trailing
+// slash or the "/rest/v1" path.
+const baseUrl = SUPABASE_URL.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+
+const supabase = createClient(baseUrl, SUPABASE_SERVICE_ROLE_KEY.trim(), {
+  auth: { persistSession: false },
+});
+
+// --- helpers -----------------------------------------------------------------
+
+function readCsv(file) {
+  const text = readFileSync(path.join(DATA, file), 'utf8');
+  return parse(text, { columns: true, skip_empty_lines: true, bom: true });
+}
+
+const num = (v) => (v === '' || v == null ? null : Number(v));
+
+async function clearTable(table, keyCol) {
+  // service-role bypasses RLS; "not null on the PK" matches every row.
+  const { error } = await supabase.from(table).delete().not(keyCol, 'is', null);
+  if (error) throw new Error(`clear ${table}: ${error.message}`);
+}
+
+async function insertBatched(table, rows, size = 1000) {
+  for (let i = 0; i < rows.length; i += size) {
+    const { error } = await supabase.from(table).insert(rows.slice(i, i + size));
+    if (error) throw new Error(`insert ${table}: ${error.message}`);
+  }
+  console.log(`  ${table}: ${rows.length} rows`);
+}
+
+// --- build the curated rows --------------------------------------------------
+
+const occupations = readCsv('occupation_data.csv').map((r) => ({
+  onet_soc_code: r['O*NET-SOC Code'],
+  title: r['Title'],
+  description: r['Description'] || null,
+}));
+
+// Only keep child rows whose occupation exists in `occupations` (FK safety).
+const codes = new Set(occupations.map((o) => o.onet_soc_code));
+const forKnownOccupation = (rows) => rows.filter((row) => codes.has(row.onet_soc_code));
+
+const jobZoneReference = readCsv('job_zone_reference.csv').map((r) => ({
+  job_zone: num(r['Job Zone']),
+  name: r['Name'],
+  education: r['Education'],
+  experience: r['Experience'],
+  job_training: r['Job Training'],
+  examples: r['Examples'],
+  svp_range: r['SVP Range'],
+}));
+
+const tasks = forKnownOccupation(
+  readCsv('task_statements.csv')
+    .filter((r) => r['Task Type'] === 'Core')
+    .map((r) => ({ onet_soc_code: r['O*NET-SOC Code'], task: r['Task'] }))
+);
+
+const skills = forKnownOccupation(
+  readCsv('essential_skills.csv')
+    .filter((r) => r['Scale ID'] === 'IM')
+    .map((r) => ({
+      onet_soc_code: r['O*NET-SOC Code'],
+      skill: r['Element Name'],
+      importance: num(r['Data Value']),
+    }))
+);
+
+const knowledge = forKnownOccupation(
+  readCsv('knowledge.csv')
+    .filter((r) => r['Scale ID'] === 'IM')
+    .map((r) => ({
+      onet_soc_code: r['O*NET-SOC Code'],
+      knowledge_area: r['Element Name'],
+      importance: num(r['Data Value']),
+    }))
+);
+
+const interests = forKnownOccupation(
+  readCsv('career_interest_types.csv')
+    .filter((r) => r['Scale ID'] === 'OI')
+    .map((r) => ({
+      onet_soc_code: r['O*NET-SOC Code'],
+      riasec_type: r['Element Name'],
+      score: num(r['Data Value']),
+    }))
+);
+
+const jobZones = forKnownOccupation(
+  readCsv('job_zones.csv').map((r) => ({
+    onet_soc_code: r['O*NET-SOC Code'],
+    job_zone: num(r['Job Zone']),
+  }))
+);
+
+// --- run ---------------------------------------------------------------------
+
+async function main() {
+  console.log('Clearing existing rows (FK-safe order)...');
+  for (const t of [
+    'occupation_job_zones',
+    'occupation_interests',
+    'occupation_knowledge',
+    'occupation_skills',
+    'occupation_tasks',
+  ]) {
+    await clearTable(t, 'onet_soc_code');
+  }
+  await clearTable('occupations', 'onet_soc_code');
+  await clearTable('job_zone_reference', 'job_zone');
+
+  console.log('Loading...');
+  await insertBatched('occupations', occupations);
+  await insertBatched('job_zone_reference', jobZoneReference);
+  await insertBatched('occupation_tasks', tasks);
+  await insertBatched('occupation_skills', skills);
+  await insertBatched('occupation_knowledge', knowledge);
+  await insertBatched('occupation_interests', interests);
+  await insertBatched('occupation_job_zones', jobZones);
+
+  console.log('Done.');
+}
+
+main().catch((err) => {
+  console.error('\nLoad failed:', err.message);
+  process.exit(1);
+});

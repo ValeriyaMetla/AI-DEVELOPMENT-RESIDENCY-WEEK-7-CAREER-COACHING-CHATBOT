@@ -74,3 +74,8 @@ alter table occupation_knowledge enable row level security;
 alter table occupation_interests enable row level security;
 alter table occupation_job_zones enable row level security;
 alter table job_zone_reference   enable row level security;
+
+-- Grant the server role (used by the secret / service-role key) privileges on these
+-- tables. Needed because the project was created with "auto-grant API access to new
+-- tables" turned off. Public/anon stays blocked (RLS + no grants) — server-only by design.
+grant all privileges on all tables in schema public to service_role;
