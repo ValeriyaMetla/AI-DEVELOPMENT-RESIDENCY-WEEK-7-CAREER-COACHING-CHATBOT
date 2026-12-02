@@ -62,6 +62,40 @@ Wages are intentionally absent.
 
 ---
 
+## 2026-12-02 (cont. 4) — [Claude Code · Week 7 homework · this repo]
+
+**Fixed a grounding leak + lossy interest matching (ADR-0003). README added.**
+
+**Did:**
+- **README** written (was a stub): setup/run/architecture/deploy/license, live Vercel URL
+  (`ai-development-residency-week-7-car.vercel.app`) added; the URL is also in the Notion
+  submission doc's Links.
+- **ADR-0003 — grounded routing + deterministic no-data replies.** User testing found the bot
+  **inventing careers**: on the out-of-scope path the model named occupations from its own
+  training knowledge (e.g. "Multimedia Artists and Animators", O*NET's old name for Special
+  Effects Artists and Animators) — then couldn't find them next turn. Also, described interests
+  ("pastry making") were funneled through the 6 RIASEC buckets and lost the words (→ design jobs).
+  Fix, all in `lib/domain/coach.ts`: (1) router extracts a `topicQuery` and sends topic-bearing
+  advice/pay questions to a grounded lookup; `out_of_scope` only for topicless messages;
+  (2) interest path is keyword-first (`findOccupations` → Bakers/Chefs for "pastry"), RIASEC as
+  fallback; (3) **no-data / out-of-scope replies are deterministic (no model call)** so the model
+  can't name an occupation it didn't retrieve.
+- Verified live: "3D career" → real occupations (no fabrication); "pastry making" → Bakers +
+  Chefs; "multimedia artists…" → clean no-match; "what should I do with my life" → safe reply;
+  "pay for software engineer" → grounded + declines pay; nurse control unchanged. Build green.
+
+**In progress:** uncommitted on `feat/alt-title-recall` (README.md, coach.ts, ADR-0003, ADR index,
+this log). Val commits/pushes/opens the PR in GitHub Desktop.
+
+**Next:** commit + PR → hand-written "What I Did / What I Learned" → optional next improvement:
+**conversation memory** (multi-turn) is the remaining lever for the "feels conversational" goal
+(would be its own ADR, reverses the single-turn decision). Minor known refinements (not blockers):
+"3D" leads with Fine Artists rather than Special Effects Artists; a broad keyword like "baking"
+pulls in a few machine-operator roles; interest path cites all matches (incl. an occasional noisy
+one) even when the answer only uses the clean ones.
+
+---
+
 ## 2026-12-02 (cont. 3) — [Claude Code · Week 7 homework · this repo]
 
 **Deployed to Vercel (live). Then fixed retrieval recall with an alternate-title crosswalk (ADR-0002).**

@@ -19,3 +19,4 @@ Short, immutable records of the decisions that are costly to reverse on this pro
 |-----|-------|--------|
 | [0001](0001-service-layer-openrouter-two-step-chain.md) | Service layer: OpenRouter two-step prompt chain (Gemini 2.5 Flash Lite) | Accepted |
 | [0002](0002-alternate-titles-retrieval.md) | Alternate-title crosswalk for occupation retrieval | Accepted |
+| [0003](0003-grounded-routing-and-no-data-replies.md) | Grounded routing and deterministic no-data replies | Accepted |
