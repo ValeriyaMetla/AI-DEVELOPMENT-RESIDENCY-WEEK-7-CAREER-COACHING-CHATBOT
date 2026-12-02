@@ -1,0 +1,93 @@
+# Handover Log — Week 7 Career Coaching Chatbot
+
+> Running handover for this repo. Newest entry on top. Keep entries to did / in progress / next
+> plus any context the next session needs. This is a **standalone** Week 7 residency homework —
+> **not** the Studio product repo.
+
+---
+
+## For a chat picking this up (read first)
+
+**What this is:** an AI career-coaching **chatbot** over the U.S. Dept. of Labor **O\*NET** dataset,
+built as a **Closed-RAG** app (answers come *only* from O\*NET; it cites the occupation; it says
+"I don't have that" rather than guess). Hosted on **Vercel + Supabase**; the model is called via
+**OpenRouter** from a **server-side** service layer (API key never in the browser).
+
+**How to work here:** Val directs one step at a time and wants to stay in the loop. **Orient, then
+wait** — read this log + the repo, give a short plain-language orientation, then **ask what's next;
+build nothing unattended.** Always present choices as options with a recommendation. Val commits +
+pushes herself in **GitHub Desktop** (don't commit from the CLI); when work is ready, give her the
+**file list + a copy-ready commit message** together.
+
+**Locked decisions:**
+- **User:** career-switcher.
+- **Data scope (Option A, lean MVP):** only the O\*NET files a switcher needs. **Salary/outlook
+  excluded** — it's not in O\*NET (it's BLS), so the bot says it doesn't cover pay (this also
+  demonstrates the "say what I don't know" requirement).
+- **Architecture (Option 1):** SQL-relational in Supabase, curated at load time (Importance-scale
+  skills/knowledge, Core tasks, OI/RIASEC interests). **No knowledge graph** for the MVP.
+- **The model only ever reads text in the prompt** — our code retrieves from Supabase and assembles
+  grounded text; the model never touches the DB. That's what keeps the RAG "closed."
+
+**How to run:**
+- `npm install` — install deps.
+- `npm run load` — one-time: curate + load the O\*NET CSVs into Supabase (reads `.env.local`).
+- `npm run dev` — dev server at http://localhost:3000.
+- `npm run build` — production build (verified green).
+
+**Credentials — `.env.local` (gitignored, never commit):**
+- `SUPABASE_URL` — project URL (Supabase → Settings → API). The loader tolerates a trailing `/rest/v1`.
+- `SUPABASE_SERVICE_ROLE_KEY` — the **secret** (`sb_secret_…`) key, server-side only.
+- `OPENROUTER_API_KEY` — **not set yet**; needed for the model call (Val to create a free OpenRouter
+  account + key).
+- `.env.local.example` is the committed template.
+
+**Gotchas already hit + fixed:**
+- **Node 20 + supabase-js:** supabase-js wants a global `WebSocket` (Node 22+). `scripts/load.mjs`
+  shims it from the `ws` package. (Cleaner long-term: bump local Node to 22 — optional.)
+- **Supabase URL:** the loader strips a trailing `/rest/v1` so a dashboard copy still works.
+- **"permission denied for table":** the project was created with "auto-grant API access to new
+  tables" **off**, so even the server role had no grant. Fixed with
+  `grant all privileges on all tables in schema public to service_role;` (in `db/schema.sql`).
+- **Supabase free tier = 2 active projects (account-wide).** Val **paused** the Studio
+  `studio-pentest` project to free a slot for `week7-career-chatbot`. Unpause it later.
+- **npm advisories:** 3 (2 moderate, 1 high) in transitive deps — review before deploy, don't
+  `--force` fix blindly.
+
+**Data facts (O\*NET 31.0, loaded + verified):** occupations 1,016 · tasks (Core) 14,071 ·
+skills (IM) 9,100 · knowledge (IM) 30,030 · interests (OI/RIASEC) 5,538 · job_zones 923 ·
+job_zone_reference 4 (zones 2–5; zone 2 is labeled "Job Zone 1-2" — only zones 2–5 are ever
+assigned, so the FK is safe). Wages are intentionally absent.
+
+---
+
+## 2026-12-01 — [Claude Code · Week 7 homework · this repo]
+
+**Data foundation + app scaffold done; retrieval/model/UI next.**
+
+**Did:**
+- Created the repo (private, Node `.gitignore` + MIT) and oriented on the homework (plan-walked the
+  9-step method; locked the decisions above).
+- Downloaded O\*NET 31.0, kept the 7 files we use in `data/` (`Add O*NET … dataset files`).
+- Created the Supabase project `week7-career-chatbot` (paused `studio-pentest` for a free slot);
+  ran `db/schema.sql` (7 curated tables, server-only RLS + `service_role` grant).
+- Wrote `scripts/load.mjs` (curates + loads CSVs → Supabase; idempotent, FK-safe); ran it — all row
+  counts verified, server-side read-back confirms the chatbot's query patterns work
+  (e.g. Registered Nurses → top skills; "Realistic" interest → outdoorsy careers; job-zone → schooling).
+- Scaffolded the Next.js app (App Router + TypeScript), merged into the existing `package.json` so the
+  loader stays. Builds green; runs at `localhost:3000` (placeholder landing page).
+
+**In progress:** none — working tree clean, all pushed (`c12db5f Scaffold Next.js app`).
+
+**Next (the "walking skeleton" — one question → retrieve → answer, end to end):**
+1. **Data/retrieval layer** — `lib/data/`: Supabase client + O\*NET retrieval functions (find
+   occupation; top skills/tasks/knowledge; RIASEC interest match; job-zone → schooling). **No new keys.**
+2. **Service layer** — `app/api/chat/route.ts`: retrieve → build grounded prompt → call OpenRouter
+   (key server-side). **Needs `OPENROUTER_API_KEY`** (Val sets up OpenRouter first).
+3. **Chat UI** — `app/`: the chat screen (polish + "which occupation(s) referenced" display).
+4. **Grounding rules** — cite the occupation(s); graceful "no good match / out of scope"; disclosure.
+5. **Deploy** to Vercel; **README** + hand-written "What I Did / What I Learned".
+6. **Two ADRs** — SQL-relational (not knowledge graph); curated load. (Documentation, any time.)
+
+**Repo:** `github.com/ValeriyaMetla/AI-DEVELOPMENT-RESIDENCY-WEEK-7-CAREER-COACHING-CHATBOT` (private).
+Note: commit `00bfed6` is mislabeled ("docs(adr)…") but actually holds the data CSVs — left as-is.
