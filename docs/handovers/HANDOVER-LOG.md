@@ -61,6 +61,30 @@ assigned, so the FK is safe). Wages are intentionally absent.
 
 ---
 
+## 2026-12-02 (cont. 2) — [Claude Code · Week 7 homework · this repo]
+
+**Chat UI built + verified live. Walking skeleton complete end-to-end. Vercel deploy is next.**
+
+**Did:**
+- Built the chat UI on branch `feat/chat-ui` (off `feat/service-layer`): `app/page.tsx` (header) +
+  `app/Chat.tsx` (client chat: transcript, example-question chips, "Thinking…" loader, error state,
+  cited-occupation line) + chat styles in `app/globals.css`. Added `react-markdown` (answers render
+  lists/bold; no raw HTML → no XSS).
+- Accessible: semantic form + labels, Enter-to-send (Shift+Enter = newline), `aria-live` log,
+  visible focus, AA contrast, reduced-motion respected.
+- Build green; verified live in-browser — asked "nurse skills" → rendered the grounded answer +
+  "Based on O*NET: Registered Nurses (29-1141.00)".
+
+**In progress:** three stacked PRs — retrieval → service → chat-ui. Merge in that order so each is
+clean against `main`.
+
+**Next:** deploy to Vercel (set env: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
+`OPENROUTER_API_KEY`) → README (setup + run) → hand-written "What I Did / What I Learned" →
+remaining two ADRs (SQL-not-KG; curated load). Reminder: make the repo public or add the instructor
+before submitting.
+
+---
+
 ## 2026-12-02 (cont.) — [Claude Code · Week 7 homework · this repo]
 
 **Service layer built (two-step chain, Gemini 2.5 Flash Lite) + ADR-0001. Chat UI is next.**
