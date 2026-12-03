@@ -62,6 +62,32 @@ Wages are intentionally absent.
 
 ---
 
+## 2026-12-02 (cont. 5) — [Claude Code · Week 7 homework · this repo]
+
+**Added conversation memory — multi-turn, stateless (ADR-0004). Walking skeleton now feels conversational.**
+
+**Did:**
+- **Conversation memory.** Was single-turn (cold start every message). Now the browser sends
+  the recent turns (last ~6) with each request; threaded into BOTH model calls so follow-ups
+  resolve. Changes: `app/Chat.tsx` (send history), `app/api/chat/route.ts` (validate + bound
+  the untrusted history — role/string checks, cap 2000 chars × 8 turns), `lib/domain/coach.ts`
+  (new `HistoryTurn` type; history passed to `extractIntent` + `writeAnswer`). Server stays
+  stateless (no DB/session). ADR-0004.
+- **Grounding preserved (verified live):** history is context only; facts still come from the
+  current DATA block, citations from the current retrieval. Multi-turn tests: "pastry making"
+  → "what about a pastry chef?" resolved + referenced the prior turn; "what does a baker do"
+  → "what skills do **they** need?" resolved the pronoun; → "and the pay?" still declined
+  (no fabrication). Build green.
+
+**In progress:** uncommitted on `feat/alt-title-recall` (Chat.tsx, route.ts, coach.ts,
+ADR-0004, ADR index, this log). Val commits/pushes/opens the PR in GitHub Desktop.
+
+**Next:** commit + PR → hand-written "What I Did / What I Learned". Memory is **per-browser
+session** only (a refresh clears it) — intentional for the MVP (no accounts/chat storage).
+Possible future work: server-side/cross-device memory; sharper keyword ranking (e.g. "3D").
+
+---
+
 ## 2026-12-02 (cont. 4) — [Claude Code · Week 7 homework · this repo]
 
 **Fixed a grounding leak + lossy interest matching (ADR-0003). README added.**

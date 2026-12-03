@@ -31,10 +31,13 @@ export default function Chat() {
     setLoading(true);
 
     try {
+      // Send the recent turns so the bot can follow context across messages.
+      // (`messages` here is the transcript before this question — exactly the history.)
+      const history = messages.slice(-6).map((m) => ({ role: m.role, content: m.content }));
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: q }),
+        body: JSON.stringify({ message: q, history }),
       });
       const data = (await res.json()) as {
         answer?: string;
