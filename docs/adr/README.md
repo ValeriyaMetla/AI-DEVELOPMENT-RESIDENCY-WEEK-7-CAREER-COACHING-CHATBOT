@@ -21,3 +21,5 @@ Short, immutable records of the decisions that are costly to reverse on this pro
 | [0002](0002-alternate-titles-retrieval.md) | Alternate-title crosswalk for occupation retrieval | Accepted |
 | [0003](0003-grounded-routing-and-no-data-replies.md) | Grounded routing and deterministic no-data replies | Accepted |
 | [0004](0004-conversation-memory.md) | Conversation memory (multi-turn, stateless) | Accepted |
+| [0005](0005-data-scope-related-occupations.md) | Data scope: add Related Occupations + Interest High-Point | Accepted |
+| [0006](0006-retrieval-baseline-ilike.md) | Retrieval: keep three-tier `ILIKE` baseline (eval-gated upgrades) | Accepted |
