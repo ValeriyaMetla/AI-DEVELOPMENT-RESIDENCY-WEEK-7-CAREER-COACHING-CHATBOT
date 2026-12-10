@@ -4,6 +4,7 @@
 //   - skills / knowledge -> Importance (IM) scale only
 //   - tasks              -> Core tasks only
 //   - interests          -> Occupational Interest (OI) scale (the 6 RIASEC types)
+//   - related occ.       -> O*NET "Related Occupations" crosswalk ("more like this")
 //   - salary/outlook     -> intentionally NOT loaded (not in O*NET; it's BLS)
 //
 // Safe to re-run: each table is cleared first, then reloaded (FK-safe order).
@@ -151,11 +152,26 @@ const jobTitles = forKnownOccupation(
   }))
 );
 
+// Related occupations — O*NET's authored occupation-to-occupation similarity, so
+// "what else is like this?" (Story 3 P1) is grounded in O*NET's own edges rather than
+// substring overlap. BOTH codes must exist in `occupations` (two-way FK), so we filter on
+// both, not just the owning one. relatedness_index is O*NET's 1..N ordering (used to rank);
+// relatedness_tier is O*NET's category (e.g. "Primary-Short").
+const relatedOccupations = readCsv('related_occupations.txt', '\t')
+  .map((r) => ({
+    onet_soc_code: r['O*NET-SOC Code'],
+    related_onet_soc_code: r['Related O*NET-SOC Code'],
+    relatedness_tier: r['Relatedness Tier'] || null,
+    relatedness_index: num(r['Index']),
+  }))
+  .filter((row) => codes.has(row.onet_soc_code) && codes.has(row.related_onet_soc_code));
+
 // --- run ---------------------------------------------------------------------
 
 async function main() {
   console.log('Clearing existing rows (FK-safe order)...');
   for (const t of [
+    'occupation_related',
     'occupation_job_titles',
     'occupation_job_zones',
     'occupation_interests',
@@ -177,6 +193,7 @@ async function main() {
   await insertBatched('occupation_interests', interests);
   await insertBatched('occupation_job_zones', jobZones);
   await insertBatched('occupation_job_titles', jobTitles);
+  await insertBatched('occupation_related', relatedOccupations);
 
   console.log('Done.');
 }
