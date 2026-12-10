@@ -78,6 +78,22 @@ create table occupation_job_titles (
 );
 create index on occupation_job_titles (onet_soc_code);
 
+-- 9. Related occupations (O*NET "Related Occupations" crosswalk)
+--    O*NET-authored occupation-to-occupation similarity, so "what else is like this?"
+--    (Story 3 P1) is grounded in O*NET's own edges, not substring overlap. The related
+--    code also references occupations, so `occupations` stays the single source of truth
+--    and only real O*NET occupations can appear. relatedness_index is O*NET's 1..N
+--    ordering (used for deterministic ranking); relatedness_tier is O*NET's category
+--    (e.g. "Primary-Short").
+create table occupation_related (
+  id                    bigint generated always as identity primary key,
+  onet_soc_code         text not null references occupations(onet_soc_code) on delete cascade,
+  related_onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
+  relatedness_tier      text,
+  relatedness_index     smallint
+);
+create index on occupation_related (onet_soc_code);
+
 -- Row-Level Security: these are read-only reference tables, read ONLY by our server.
 -- RLS on + no policies = the public/anon key cannot read or write; the server uses the
 -- service-role key (server-side only, like the OpenRouter key) to load and query.
@@ -88,6 +104,7 @@ alter table occupation_knowledge enable row level security;
 alter table occupation_interests enable row level security;
 alter table occupation_job_zones enable row level security;
 alter table occupation_job_titles enable row level security;
+alter table occupation_related   enable row level security;
 alter table job_zone_reference   enable row level security;
 
 -- Grant the server role (used by the secret / service-role key) privileges on these
