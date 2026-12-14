@@ -1,6 +1,6 @@
 # ADR-0005 — Data scope: add Related Occupations + Interest High-Point
 
-- **Status:** Accepted
+- **Status:** Superseded by ADR-0010
 - **Date:** 2026-12-05
 - **Stage:** 4 — technical-planning (resolves PRD open question **Q1**)
 - **Builds on:** ADR-0002 (alternate-title crosswalk), ADR-0003 (grounded routing)
