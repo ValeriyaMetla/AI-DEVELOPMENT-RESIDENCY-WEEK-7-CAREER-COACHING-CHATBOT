@@ -1,6 +1,6 @@
 # ADR-0003 — Grounded routing and deterministic no-data replies
 
-- **Status:** Accepted
+- **Status:** Accepted (decision 3 amended by ADR-0013)
 - **Date:** 2026-12-02
 
 ## Context
