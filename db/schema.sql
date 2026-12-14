@@ -94,6 +94,22 @@ create table occupation_related (
 );
 create index on occupation_related (onet_soc_code);
 
+-- 10. Interest High-Points (RIASEC, IH scale)
+--    O*NET marks each occupation's top interest types in rank order. The IH scale gives
+--    up to three rows per occupation (First/Second/Third Interest High-Point); O*NET
+--    encodes the type as a 1..6 code (0 = no high-point, not loaded). The loader maps
+--    that code to the RIASEC name, so this table reads names ("Social"), the same
+--    vocabulary as occupation_interests — no magic numbers in the data layer. Powers
+--    "find a career that fits me" (a person's top interest type -> occupations).
+create table occupation_interest_high_points (
+  id            bigint generated always as identity primary key,
+  onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
+  rank          smallint not null,   -- 1 = First, 2 = Second, 3 = Third high-point
+  riasec_type   text not null        -- Realistic..Conventional (mapped from the 1..6 code)
+);
+create index on occupation_interest_high_points (onet_soc_code);
+create index on occupation_interest_high_points (riasec_type);
+
 -- Row-Level Security: these are read-only reference tables, read ONLY by our server.
 -- RLS on + no policies = the public/anon key cannot read or write; the server uses the
 -- service-role key (server-side only, like the OpenRouter key) to load and query.
@@ -102,6 +118,7 @@ alter table occupation_tasks     enable row level security;
 alter table occupation_skills    enable row level security;
 alter table occupation_knowledge enable row level security;
 alter table occupation_interests enable row level security;
+alter table occupation_interest_high_points enable row level security;
 alter table occupation_job_zones enable row level security;
 alter table occupation_job_titles enable row level security;
 alter table occupation_related   enable row level security;

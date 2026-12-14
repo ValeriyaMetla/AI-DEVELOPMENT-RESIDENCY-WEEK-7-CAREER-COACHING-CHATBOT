@@ -125,6 +125,36 @@ const interests = forKnownOccupation(
     }))
 );
 
+// Interest High-Points — each occupation's top RIASEC interest types in rank order.
+// O*NET's IH scale gives up to three rows per occupation (First/Second/Third); the Data
+// Value is a 1..6 code for the RIASEC type (0 = no high-point). We map the code to the
+// RIASEC name — the same vocabulary as occupation_interests, so the data layer reads
+// names, not magic numbers — and drop the 0 (no-high-point) rows. Same OI->IH file.
+const RIASEC_BY_CODE = {
+  1: 'Realistic',
+  2: 'Investigative',
+  3: 'Artistic',
+  4: 'Social',
+  5: 'Enterprising',
+  6: 'Conventional',
+};
+const IH_RANK = {
+  'First Interest High-Point': 1,
+  'Second Interest High-Point': 2,
+  'Third Interest High-Point': 3,
+};
+const interestHighPoints = forKnownOccupation(
+  readCsv('career_interest_types.csv')
+    .filter((r) => r['Scale ID'] === 'IH')
+    .map((r) => ({
+      onet_soc_code: r['O*NET-SOC Code'],
+      rank: IH_RANK[r['Element Name']] ?? null,
+      riasec_type: RIASEC_BY_CODE[Number(r['Data Value'])] ?? null,
+    }))
+    // Drop the 0-code "no high-point" rows (riasec_type null) and any unknown rank.
+    .filter((r) => r.rank != null && r.riasec_type != null)
+);
+
 const jobZones = forKnownOccupation(
   readCsv('job_zones.csv').map((r) => ({
     onet_soc_code: r['O*NET-SOC Code'],
@@ -174,6 +204,7 @@ async function main() {
     'occupation_related',
     'occupation_job_titles',
     'occupation_job_zones',
+    'occupation_interest_high_points',
     'occupation_interests',
     'occupation_knowledge',
     'occupation_skills',
@@ -191,6 +222,7 @@ async function main() {
   await insertBatched('occupation_skills', skills);
   await insertBatched('occupation_knowledge', knowledge);
   await insertBatched('occupation_interests', interests);
+  await insertBatched('occupation_interest_high_points', interestHighPoints);
   await insertBatched('occupation_job_zones', jobZones);
   await insertBatched('occupation_job_titles', jobTitles);
   await insertBatched('occupation_related', relatedOccupations);
