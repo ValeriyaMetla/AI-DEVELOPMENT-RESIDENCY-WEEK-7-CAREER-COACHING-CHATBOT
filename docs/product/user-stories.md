@@ -285,11 +285,13 @@ the spine.
 
 ## Open questions
 
-| # | Question | Owner |
+*All resolved — no open requirements questions for Lane S.*
+
+| # | Question | Resolution |
 |---|---|---|
-| Q1 | Multi-hop career *paths* (handover Story C) are out of scope this release. Confirm we're content with single-hop related roles (S5) for the submission, revisit paths only if the graph is ever reopened. | PM (Val) |
-| Q2 | How much skills/interests intake is structured (multi-select interest control) vs. free-text probing? Affects S1/S2 and the flow. | product / ux-usability (flow.md) |
-| Q3 | Disclosure placement (S7) — persistent banner, first-message, or both? | ux-usability (flow.md) + Lane C |
+| Q1 | Multi-hop career *paths* (handover Story C) vs. single-hop related roles (S5)? | **Resolved 2026-12-14 (Val): single-hop related roles approved for the submission.** Multi-hop paths stay out of scope (consistent with the build plan; the recursive-SQL/graph mechanism is in the discard column). Revisit only if the graph decision is ever reopened. |
+| Q2 | Structured (multi-select interest) vs. free-text intake? | **Resolved (flow.md): free-text first; the structured interest picker is the clarify fallback.** |
+| Q3 | Disclosure placement (S7)? | **Resolved (flow.md): persistent line near the input + a one-time opening note.** |
 
 ## Sources
 
