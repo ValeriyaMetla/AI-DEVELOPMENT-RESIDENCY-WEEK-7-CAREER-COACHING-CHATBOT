@@ -220,13 +220,14 @@ This is the behaviour Lane B's intents drive; the UI (Lane C) renders the result
 - **States → lanes:** States 2/5/8/9 depend on Lane A data/functions; States 3/4/5/6/7/10 on Lane B
   intents/replies; all rendering on Lane C.
 
-## Resolved / remaining questions
+## Resolved questions
 
+- **Q1 (multi-hop paths)** — resolved 2026-12-14 (Val): **out of scope; single-hop related roles
+  approved.** The flow offers single-hop related roles (State 9) as the "where could this lead?"
+  answer, not a path.
 - **Q2 (intake)** — resolved: free-text first, structured interest picker as the clarify fallback
   (State 4).
 - **Q3 (disclosure)** — resolved: persistent line (State 0) + one-time opening note.
-- **Q1 (multi-hop paths)** — still out of scope; the flow offers single-hop related roles (State 9)
-  as the "where could this lead?" answer, not a path.
 
 ## Sources
 
