@@ -19,8 +19,7 @@ What is actually loaded today (Lane A ground truth, 2026-12-14 — loader row co
 
 - **Loaded:** Occupations (1,016) · Tasks (14,071) · Skills by **Importance** (9,100) ·
   Knowledge by **Importance** (30,030) · Interests RIASEC/OI (5,538) · Job Zones (~1,016) ·
-  Alternate titles (54,269). Related Occupations (loader fills 18,460) exists but is **not
-  live until the A1 delta SQL runs**.
+  Alternate titles (54,269) · Related Occupations (18,460 — loaded live 2026-12-14, A1 done).
 - **Not loaded (the expansion set):** Skill **Level** · Knowledge **Level** · Interest
   High-Point · Abilities · Work Activities · Detailed Work Activities · Work Context ·
   Work Styles · Education/Training/Experience.
