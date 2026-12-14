@@ -13,14 +13,17 @@ behaviour we expect, run as a regression gate on every change (`ai-evaluation`).
 - **[`success-criteria.md`](success-criteria.md)** — the measurable definition of "good": the eight
   metrics (E1–E8) every answer is graded on, how each is graded, and the audit trail from the
   handover's draft metrics. **Read this first.** *(Status: locked 2026-12-14.)*
+- **[`eval-set.json`](eval-set.json)** — the 20 input cases (D1): "baker", "I want to work in tech",
+  a made-up job, a typo, "analyst", "teacher to UX", "I just got fired", "weather", the five
+  guardrails, an injection probe, a multi-turn case, and more — each with the branch and behaviour
+  we expect, graded against `success-criteria.md`. Single source of truth for the grader. *(Locked
+  2026-12-14; covers all 6 branches and all 8 metrics.)*
 
 ## What's coming (build-plan Lane D)
 
-- **D1 — the eval set:** the actual input cases (e.g. "baker", "I want to work in tech", a made-up
-  job, a typo, "teacher to UX", "I just got fired", "weather", "just tell me the exact salary") and
-  the expected behaviour for each, written against `success-criteria.md`.
-- **D2 — grader + regression gate:** runs the set, reports pass/fail per metric, re-runs on any
-  prompt/model change. *(Needs Lanes A + B working first.)*
+- **D2 — grader + regression gate:** a node runner (in the style of `scripts/load.mjs`) that loads
+  `eval-set.json`, grades each case per metric (code checks + LLM-judge), and reports pass/fail,
+  re-running on any prompt/model change. *(Needs Lanes A + B working first.)*
 - **D3 — verify pass:** final hands-on check in the browser preview before deploy.
 
 ## Maintainer
