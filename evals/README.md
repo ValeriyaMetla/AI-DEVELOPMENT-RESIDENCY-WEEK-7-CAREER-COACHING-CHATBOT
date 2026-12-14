@@ -19,11 +19,39 @@ behaviour we expect, run as a regression gate on every change (`ai-evaluation`).
   we expect, graded against `success-criteria.md`. Single source of truth for the grader. *(Locked
   2026-12-14; covers all 6 branches and all 8 metrics.)*
 
+- **The D2 harness (scaffolded):**
+  - **[`run.mjs`](run.mjs)** — the runner + regression gate. Grades every case per metric, prints a
+    per-case line and a per-metric summary, and **exits non-zero if any code check fails** so it can
+    block a regression like a failing test blocks a merge.
+  - **[`graders.mjs`](graders.mjs)** — one function per check. Deterministic **code** graders run now
+    (routing/branch, citation presence, the pay guardrail, AI/O\*NET disclosure, input-as-data,
+    role coverage). The open-ended quality metrics (E1 relevance, E3 transfer/gap, E7 empathy) are a
+    **judge stub** — reported but not yet graded, until an LLM-judge is built and validated against
+    human labels.
+  - **[`adapter.mjs`](adapter.mjs)** — the seam to the bot. `--mock` reads a fixture; `--live` (the
+    real bot) is deliberately not wired yet and throws. The response contract it assumes is
+    documented at the top of the file.
+  - **[`fixtures/mock-responses.json`](fixtures/mock-responses.json)** — a *good-bot* response per
+    case, so a mock run is green. Swap for real `/api/chat` output at integration.
+
+## Running it
+
+```bash
+node evals/run.mjs                      # mock mode (default fixture) — green
+node evals/run.mjs --responses <file>   # grade a different captured response set
+node evals/run.mjs --live               # the real bot — not wired yet (throws)
+```
+
+A `--live` responder is the one piece that waits on **Lanes A + B**: point it at `POST /api/chat`
+(Lane B) once the bot answers, and the same graders run against real output. The LLM-judge for
+E1/E3/E7 is the other open task — build it, then validate it against ~30 human-labelled outputs
+before trusting its scores.
+
 ## What's coming (build-plan Lane D)
 
-- **D2 — grader + regression gate:** a node runner (in the style of `scripts/load.mjs`) that loads
-  `eval-set.json`, grades each case per metric (code checks + LLM-judge), and reports pass/fail,
-  re-running on any prompt/model change. *(Needs Lanes A + B working first.)*
+- **Wire `--live`** to the real bot and replace the mock fixture with a captured baseline.
+- **Build + validate the LLM-judge** for E1/E3/E7 (pin model + rubric version).
+- **D3 — verify pass:** final hands-on check in the browser preview before deploy.
 - **D3 — verify pass:** final hands-on check in the browser preview before deploy.
 
 ## Maintainer
