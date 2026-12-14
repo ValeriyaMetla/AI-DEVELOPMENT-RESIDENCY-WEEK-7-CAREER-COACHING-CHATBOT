@@ -21,8 +21,8 @@
 - **§2 is a plain-language glossary.** When a term shows up later (grounding, recall, NFR…), it's
   defined there first.
 - **Nothing here copies the teacher's app.** His wireframes and user stories are *his*. §5 is a
-  **parts list** of UI elements; **our** user stories and screen flow are written separately (the
-  "Product stories & flow" step), for our user: a mid-life career changer.
+  **parts list** of UI elements; **our** user stories and screen flow are written first, by us, in
+  **Lane S**, for our user: a mid-life career changer.
 
 ---
 
@@ -119,7 +119,7 @@ O*NET, and is live for a stranger to use.
 | D5 | **Both discovery + transition** in one app | Serves our user (a changer) *and* the rubric's discovery examples; they share the same data and retrieval |
 | D9 | **No MCP** | MCP exposes tools to *other* AI apps; it adds nothing to our own chat and would dilute our grounding control. Documented as a deliberate "no" |
 | — | **Conversation design is core; visual polish is a later chat** | The *behavior* (clarify, no-match, grounding) is what makes or breaks the app; the *look* can follow without reworking logic |
-| — | **Our own user stories + flow** | We write them for the mid-life changer; the teacher's stories and screen order are his, not a template to copy |
+| — | **Our own user stories + flow** | We write them for the mid-life changer (Lane S); the teacher's stories and screen order are his, not a template to copy |
 | — | **Conform to the lecture/rubric** | When the lecture names a specific requirement, we do what it asks rather than justify a divergence (see D8 for the one conscious, documented exception) |
 | D6 | **The backlog lives in this file** | One durable home instead of re-pasting a list across chats |
 | — | **Branch + GitHub Desktop workflow** | Each lane works on its own descriptively-named branch cut from an up-to-date `main`; you commit in GitHub Desktop; I provide the commit message |
@@ -189,8 +189,8 @@ These must be true of the whole app. Each has a pass/fail check (verified in Lan
 > drawn from the whole design space (the rubric + responsible-AI + lessons observed in the
 > teacher's craft). **It is not his screen order and not his user stories.** How a user moves
 > through these — the sequence, the screens, the words — comes from **our own user stories for the
-> mid-life changer**, written in the separate "Product stories & flow" step. The priorities below
-> rank the *parts*, never an order.
+> mid-life changer**, written first in **Lane S**. The priorities below rank the *parts*, never an
+> order.
 
 - **MUST parts:** text input + example prompts · occupation answer block (headline → day-to-day →
   expandable detail → citation → suggested next steps) · disambiguation control ("which did you
@@ -212,6 +212,16 @@ These must be true of the whole app. Each has a pass/fail check (verified in Lan
 
 Each lane is one chat. **File ownership is disjoint**, so lanes run in parallel without ever
 touching the same file. A lane does its tasks in order.
+
+### Lane S — Requirements: user stories & flow *(first; you lead, I draft)*
+*Owns: `docs/product/user-stories.md`, `docs/product/flow.md` (new)*
+This is a **requirements** step, so it comes **before the build** and its output is **committed to
+the repo**. We write **our own** user stories and screen flow for the mid-life career changer,
+using §5 as the parts list and the audited draft Stories A/B/C (§7) as a starting draft — **not**
+the teacher's stories. "You lead" means you drive the product choices (your user, your voice); I
+draft and structure. *Done when:* the stories + flow are written and committed. *Audit:* each
+story reads as our user, and every MUST part in §5 maps to a story. *Feeds:* Lane C (screens), and
+informs Lane B (intents) and Lane A (what data the stories need).
 
 ### Lane A — Data & retrieval
 *Owns: `scripts/load.mjs`, `lib/data/onet.ts`, `db/`*
@@ -300,8 +310,8 @@ to give, and the rules that keep it honest.
 
 ### Lane C — Interface
 *Owns: `app/Chat.tsx`, `app/page.tsx`, components, app CSS*
-This lane builds the screen — **our** chosen parts arranged to **our** stories (from the stories
-step). Structure and accessibility only; visual polish is Lane G.
+This lane builds the screen — **our** chosen parts arranged to **our** stories (from Lane S).
+Structure and accessibility only; visual polish is Lane G.
 
 - **C1 — Build our MUST parts** (from §5) to our flow: input + examples, the answer block,
   disambiguation, grounded no-match, out-of-scope, interest intake + results + "why", loading.
@@ -313,8 +323,8 @@ step). Structure and accessibility only; visual polish is Lane G.
 - **C3 — Preserve multi-turn continuity:** keep sending recent history. *Done when:* a follow-up
   ("what about the education?") works without repeating the job. *Audit:* try a two-turn exchange.
 
-*Depends on:* the **response shapes** (fixed in the contracts step) and **our user stories** (the
-stories step). C can build against mock data until A/B are ready, then integrate.
+*Depends on:* the **response shapes** (fixed in the contracts step) and **our user stories**
+(Lane S). C can build against mock data until A/B are ready, then integrate.
 
 ### Lane D — Evaluation & verification
 *Owns: `evals/`*
@@ -332,25 +342,12 @@ This lane defines and measures "good", and does the final hands-on check.
   confirm the MUST states behave. *Done when:* no errors and states work. *Audit:* this *is* the
   audit — it's the hands-on confirmation before deploy.
 
-### Lane E — Deploy & security-ops
-*Owns: Vercel project/config, environment variables, `package*.json`*
-This lane gets and keeps the app live, and keeps dependencies clean.
-
-- **E1 — Deploy-early walking skeleton (do first).** Deploy the current working app to Vercel now,
-  so a live URL exists from the start and every later merge auto-redeploys. *Why:* deployment is
-  where last-minute projects fail; proving it early removes that risk. *Done when:* the current
-  app loads at a Vercel URL. *Audit:* open the URL in a private window.
-- **E2 — Environment/secrets (D8):** set the OpenRouter + Supabase keys in Vercel env (the chosen
-  store). *Done when:* the live app can call the model. *Audit:* a live question returns a grounded
-  answer.
-- **E3 — npm advisories (F9):** review and address dependency warnings. *Done when:* no
-  high-severity advisories outstanding. *Audit:* the audit report is clean or risks are noted.
-- **E4 — Repo public + add instructor (F7):** make the repo accessible for grading. *Done when:*
-  the instructor can open it. *(Your action.)*
-
-### Lane F — Docs & submission
-*Owns: `README.md`, `docs/**`*
-This lane makes the work legible and assembles what gets submitted.
+### Lane F — Docs & submission (the homework presentation)
+*Owns: `README.md`, `docs/adr/**`, the submission-template file (not `docs/product/**`, which Lane
+S owns)*
+This lane makes the repo gradeable and assembles what you submit — it doesn't change how the app
+works. It produces: a README a stranger can run the app from, ADRs that record our decisions, the
+required submission-template file, and your hand-written "What I did / What I learned" reflection.
 
 - **F1 — Audit & reconcile the pre-written handover drafts** (see §7) against the real skills and
   our current decisions, then place them. *Done when:* each draft is kept-and-updated or
@@ -372,15 +369,15 @@ This lane makes the work legible and assembles what gets submitted.
 sequential, not parallel).* Polishes the look against our flow, using the teacher's wireframes only
 as a craft reference. Not required for a passing submission; it makes a working app look good.
 
-### Housekeeping (quick; you/me)
-- Merge the governance files to `main` (F8) **first**, so every lane branches from an up-to-date
-  `main`. · Update the stale Notion checkbox (F11). · **Email the instructor** the GitHub + Vercel
-  URLs as the final submission step.
-
-### The prerequisite step: Product stories & flow *(separate chat, you drive)*
-Before Lane C can build, we write **our own user stories** and screen flow for the mid-life
-changer, using §5 as the parts list and the audited draft Stories A/B/C (§7) as a starting draft —
-**not** the teacher's stories. This is where "ours, not his" is enforced.
+### Stays in this chat (no lane — handled here with you)
+- **Orchestration + the contracts** — this chat holds the plan, coordinates the lanes, and defines
+  the **contracts** (the data-function signatures A↔B agree on + the API response shapes B↔C agree
+  on), handed into each lane's brief so the lanes don't collide.
+- **Deploy & ops** — deploy the walking skeleton early, set Vercel env vars, npm-audit (F9), make
+  the repo public (F7) — mostly your clicks with my guidance.
+- **Housekeeping** — merge governance + this plan → `main` (F8), the stale Notion checkbox (F11),
+  and emailing the instructor the GitHub + Vercel URLs at the end.
+- **Any drift or quick one-off fixes** that pop up.
 
 ---
 
@@ -394,7 +391,7 @@ re-opens the actual file and audits the real text.)
 
 | Pre-written asset | Lands in | Audit note |
 |---|---|---|
-| User Stories A / B / C (transition) | Input to **Product stories & flow** | Our starting draft — adapt for the mid-life changer; don't start blank |
+| User Stories A / B / C (transition) | **Lane S** (starting draft) | Adapt for the mid-life changer; don't start blank |
 | Metrics M1–M7 | **Lane D** (eval success criteria) | Audit → use as our measurable "good" |
 | Draft ADR-0008 (ontology as model) — *two versions exist* | **Lane F**, end-stretch (D7) | Reconcile the two; we keep relational, so 0008 becomes "ontology as *documentation*", **not** superseding ADR-0007; written only if time |
 | Draft ADR-0009 (data scope) | **Lane F** (+ Lane A loads it) | **Expand** per decision: records the curated richer attribute set we load (skill levels, abilities, work activities + DWA, knowledge, ETE, work context, work styles) |
@@ -403,23 +400,38 @@ re-opens the actual file and audits the real text.)
 
 ---
 
-## 8. Sequence & priority
+## 8. Sequence & dependencies
 
 ### Build order (by dependency, not calendar)
-1. **Unblockers (first):** merge governance → `main` · **deploy-early** (E1) · run the data delta
-   SQL (A1) **and load the curated expanded dataset (A2/A2b)** · fix the **contracts**
-   (data-function signatures + API response shapes — produced in the main chat) · write **our
-   Product stories & flow**.
-2. **Parallel build:** Lanes A · B · C · D · F run together (disjoint files). A↔B meet at the
-   function signatures; B↔C at the response shapes; C follows our stories.
+1. **Here first (sequential):** commit this plan + merge governance → `main` · deploy the walking
+   skeleton (E1) · produce the **contracts** (data-function signatures + API response shapes).
+2. **Parallel build:** Lanes S · A · D · F start at once (independent); B and C join as their
+   inputs land.
 3. **Integrate & verify:** wire A+B+C together; run Lane D (eval + browser verify); fix to green.
-4. **Finish:** Lane E final redeploy + secrets · Lane F submission docs + your reflection · repo
-   public · email the instructor · then Lane G (visual) later.
+4. **Finish:** final redeploy + secrets · Lane F submission docs + your reflection · repo public ·
+   email the instructor · then Lane G (visual) later.
+
+### Dependency map (what's parallel, what waits)
+- **First, here (sequential):** commit + merge to `main` · deploy the skeleton · produce the
+  **contracts**.
+- **Then, in parallel (independent of each other):** **Lane S** (stories & flow) · **Lane A**
+  (data) · **Lane F** early tasks (audit drafts, submission template, settled-decision ADRs) ·
+  **Lane D** (write the eval set).
+- **Waits on the contracts + Lane A's signatures:** **Lane B** (can scaffold against the agreed
+  signatures, integrates when A's functions land).
+- **Waits on Lane S + the contracts:** **Lane C** (builds against mock data, integrates when B
+  lands).
+- **Waits on A + B + C integrated:** **Lane D's grading run** and the final deploy.
+- **Waits on Lane C integrated:** **Lane G** (visual, later).
+
+So Lanes **S, A, D, and F-early run at the same time**; **B and C join** as their inputs land; **D's
+grading run and the visual come last**. The only hard "do-first" is the here-step (merge + deploy +
+contracts).
 
 ### If time or credits run short — protect the grade in this order
-data live (incl. the expanded set) → contracts → recall + no-match (A + B) → our stories +
-interface MUST (stories + C) → deploy (E) → submission docs (F) → eval (D) → transition feature
-(C, uses the loaded data) → COULD parts → wage → ontology (last).
+stories (S) → data live incl. the expanded set (A) → contracts → recall + no-match (A + B) →
+interface MUST (C) → deploy (E) → submission docs (F) → eval run (D) → transition feature (C, uses
+the loaded data) → COULD parts → wage → ontology (last).
 
 ---
 
@@ -434,7 +446,7 @@ interface MUST (stories + C) → deploy (E) → submission docs (F) → eval (D)
 | D5 branches | Ground rules (§3.1) |
 | D6 backlog home | This file |
 | D7 ontology | Decided: document-only, last if time → Lane F |
-| D8 key storage | Decided: Vercel env + ADR → Lane E2 / F |
+| D8 key storage | Decided: Vercel env + ADR → here (deploy) / Lane F |
 | D9 no-MCP | Lane F (ADR) |
 | D10 discovery+transition | Settled (§3.1) |
 | F1 related fn + intent | Lane A4 + Lane B1 |
@@ -443,26 +455,28 @@ interface MUST (stories + C) → deploy (E) → submission docs (F) → eval (D)
 | F4 README | Lane F2 |
 | F5 submission template | Lane F4 |
 | F6 reflection | Lane F4 (you) |
-| F7 repo public | Lane E4 |
-| F8 merge governance | Housekeeping |
-| F9 npm advisories | Lane E3 |
+| F7 repo public | Here (ops) |
+| F8 merge governance | Here (housekeeping) |
+| F9 npm advisories | Here (ops) |
 | F10 doc drift | Lane F3 |
-| F11 Notion checkbox | Housekeeping |
+| F11 Notion checkbox | Here (housekeeping) |
 | F12 Task Flows | Lane F4 |
 | F13 Conversation Design doc | Lane F4 |
 | F14 prompt caching | Lane B6 |
 | F15 rate-limit | Lane B5 |
 | F16 delta SQL | Lane A1 |
 
-Audit additions: deploy-early (E1), transition depth — expand, curated (§3.2 → Lane A2b, ADR-0009),
-responsible-AI guardrails (B4 + §4), honest-limitation (B2 + §5), input-as-data (B5), verify gate
-(D3), visual design (Lane G), submission checklist + email (Housekeeping/F4), the NFR section (§4),
-the Product stories step.
+Audit additions: deploy-early (here), transition depth — expand, curated (§3.2 → Lane A2b,
+ADR-0009), responsible-AI guardrails (B4 + §4), honest-limitation (B2 + §5), input-as-data (B5),
+verify gate (D3), visual design (Lane G), submission checklist + email (here), the NFR section
+(§4), and Lane S (stories & flow, committed to `docs/product/`).
 
 ---
 
 ## 10. Per-lane audit checklist (quick confirmation you can run)
 
+- **Lane S:** each story reads as our user (the mid-life changer); every MUST part in §5 maps to a
+  story; the flow is committed to `docs/product/`.
 - **Lane A:** live row counts shown (not just "done"), including each new expanded table; "baker"
   returns chef/pastry chef; related occupations return real neighbors; a transition gap reflects a
   skill *level* difference.
@@ -473,8 +487,6 @@ the Product stories step.
   a two-turn follow-up works.
 - **Lane D:** the eval list covers our real pains; the gate reflects a prompt change; the browser
   verify pass shows no console errors.
-- **Lane E:** the Vercel URL opens in a private window and returns a grounded answer; no
-  high-severity advisories; instructor has access.
 - **Lane F:** README is enough for a stranger; the ADR index lists every ADR; the submission
   template + your reflection are committed.
 
