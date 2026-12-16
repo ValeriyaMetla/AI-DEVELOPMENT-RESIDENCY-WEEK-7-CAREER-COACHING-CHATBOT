@@ -19,12 +19,17 @@ create table occupation_tasks (
 );
 create index on occupation_tasks (onet_soc_code);
 
--- 3. Skills (Importance scale only)
+-- 3. Skills (Importance + Level scales)
+--    importance (IM, 1-5) = how central the skill is; level (LV, 0-7) = how much is
+--    needed. Level is what makes a transition gap analysis precise (A5): a target role
+--    needing a higher *level* of a skill the person already has is a gap of degree, not
+--    a missing skill.
 create table occupation_skills (
   id            bigint generated always as identity primary key,
   onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
   skill         text not null,
-  importance    numeric(4,2)
+  importance    numeric(4,2),
+  level         numeric(4,2)
 );
 create index on occupation_skills (onet_soc_code);
 
@@ -110,6 +115,31 @@ create table occupation_interest_high_points (
 create index on occupation_interest_high_points (onet_soc_code);
 create index on occupation_interest_high_points (riasec_type);
 
+-- 11. Abilities (Importance + Level scales)
+--    Enduring personal capacities (e.g. Oral Comprehension, Manual Dexterity) a job
+--    draws on. Transferable across jobs, so they're a strong transition signal: shared
+--    abilities = overlap; a higher required level on the target = a gap of degree (A5).
+create table occupation_abilities (
+  id            bigint generated always as identity primary key,
+  onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
+  ability       text not null,
+  importance    numeric(4,2),
+  level         numeric(4,2)
+);
+create index on occupation_abilities (onet_soc_code);
+
+-- 12. Work Activities (Importance + Level scales)
+--    What a person actually *does* on the job (general activities). The strongest signal
+--    that experience carries over between occupations (powers A5 transferable overlap).
+create table occupation_work_activities (
+  id            bigint generated always as identity primary key,
+  onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
+  work_activity text not null,
+  importance    numeric(4,2),
+  level         numeric(4,2)
+);
+create index on occupation_work_activities (onet_soc_code);
+
 -- Row-Level Security: these are read-only reference tables, read ONLY by our server.
 -- RLS on + no policies = the public/anon key cannot read or write; the server uses the
 -- service-role key (server-side only, like the OpenRouter key) to load and query.
@@ -119,6 +149,8 @@ alter table occupation_skills    enable row level security;
 alter table occupation_knowledge enable row level security;
 alter table occupation_interests enable row level security;
 alter table occupation_interest_high_points enable row level security;
+alter table occupation_abilities enable row level security;
+alter table occupation_work_activities enable row level security;
 alter table occupation_job_zones enable row level security;
 alter table occupation_job_titles enable row level security;
 alter table occupation_related   enable row level security;
