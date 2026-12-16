@@ -219,6 +219,181 @@ main {
   font-size: 0.88rem;
 }
 
+/* --- coaching states (disambiguate / out-of-scope / limitation / guardrail) - */
+
+.coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.coach-action {
+  width: auto;
+}
+
+.coach-action.escape {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+/* --- empathy note (State 11) ----------------------------------------------- */
+
+.empathy {
+  margin: 0 0 0.3rem;
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid var(--accent);
+  background: #eef2ff;
+  color: var(--fg);
+  border-radius: 0.4rem;
+  max-width: 88%;
+}
+
+/* --- role lists: no-match closest roles (5) + related roles (9) ------------ */
+
+.role-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.role-item {
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--surface);
+  padding: 0.75rem 0.9rem;
+}
+
+.role-item .chip {
+  width: auto;
+  font-weight: 600;
+}
+
+.role-why {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* --- transition view (State 8) --------------------------------------------- */
+
+.transition {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: 0.9rem 1rem;
+  margin-top: 0.5rem;
+  width: 100%;
+}
+
+.transition-head {
+  margin: 0 0 0.5rem;
+  font-size: 1.02rem;
+}
+
+.step-flag {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid #b45309;
+  background: #fffbeb;
+  color: #7c2d12;
+  border-radius: 0.4rem;
+}
+
+.transition-block {
+  margin: 0.75rem 0 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+
+.transition-block h3 {
+  font-size: 0.95rem;
+  margin: 0 0 0.3rem;
+}
+
+.transition-block ul {
+  margin: 0.2rem 0;
+  padding-left: 1.25rem;
+}
+
+.transition-block li {
+  margin: 0.2rem 0;
+}
+
+.kind-tag {
+  font-size: 0.72rem;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.05rem 0.45rem;
+  margin-left: 0.3rem;
+  white-space: nowrap;
+}
+
+.gap-note {
+  color: var(--muted);
+}
+
+.muted {
+  color: var(--muted);
+  margin: 0.2rem 0;
+}
+
+/* --- interest picker (State 4) --------------------------------------------- */
+
+.interest-form {
+  margin-top: 0.6rem;
+  width: 100%;
+}
+
+.interest-picker {
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--surface);
+  margin: 0;
+  padding: 0.75rem 1rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.interest-picker legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+
+.interest-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.interest-option input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.interest-option label {
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.interest-submit {
+  margin-top: 0.6rem;
+  padding: 0.7rem 1.2rem;
+  min-height: 44px;
+}
+
 /* messages */
 
 .msg {
