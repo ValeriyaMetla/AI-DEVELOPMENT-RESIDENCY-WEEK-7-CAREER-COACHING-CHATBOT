@@ -2,7 +2,16 @@
 
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import ReactMarkdown from "react-markdown";
-import type { Citation, CoachResponse, OccupationBlock, Turn } from "./coach-contract";
+import type {
+  Chip,
+  Citation,
+  CoachResponse,
+  InterestOption,
+  NamedRole,
+  OccupationBlock,
+  Preparation,
+  Turn,
+} from "./coach-contract";
 import { mockCoach } from "./mock/responses";
 
 // Lane B's API isn't contract-shaped yet, so build against the mock (see lane-c-ui-contract.md).
@@ -92,7 +101,11 @@ export default function Chat() {
             </div>
           ) : (
             <div key={i} className="msg assistant">
-              <AssistantTurn response={t.response} onChip={send} />
+              <AssistantTurn
+                response={t.response}
+                onChip={send}
+                focusInput={() => inputRef.current?.focus()}
+              />
             </div>
           ),
         )}
@@ -170,13 +183,325 @@ function Landing({ onPick }: { onPick: (q: string) => void }) {
 // Presentation only chooses a renderer from the branch; it never derives the branch or a fact.
 // Branches without a dedicated renderer yet fall back to prose + citation chips (degradation rule).
 
-function AssistantTurn({ response, onChip }: { response: CoachResponse; onChip: (q: string) => void }) {
+type RenderProps = { onChip: (q: string) => void; focusInput: () => void };
+
+function AssistantTurn({
+  response,
+  onChip,
+  focusInput,
+}: { response: CoachResponse } & RenderProps) {
+  const body = renderBranch(response, { onChip, focusInput });
+  // Empathy (State 11) is an orthogonal modifier: it rides on top of whatever branch resolved.
+  if (response.tone === "sensitive") {
+    return (
+      <>
+        <EmpathyNote />
+        {body}
+      </>
+    );
+  }
+  return body;
+}
+
+function renderBranch(response: CoachResponse, { onChip, focusInput }: RenderProps) {
   switch (response.branch) {
     case "answer":
       return <AnswerBlock response={response} onChip={onChip} />;
-    default:
-      return <FallbackAnswer text={response.text} citations={response.citations} />;
+    case "disambiguate":
+      return (
+        <>
+          <CoachText text={response.text} />
+          <ChipRow chips={response.options} onChip={onChip} label="Which did you mean?" />
+          <button type="button" className="chip coach-action escape" onClick={focusInput}>
+            Something else — let me type it
+          </button>
+        </>
+      );
+    case "clarify":
+      return (
+        <>
+          <CoachText text={response.text} />
+          {response.interestOptions?.length ? (
+            <InterestPicker options={response.interestOptions} onChip={onChip} />
+          ) : null}
+        </>
+      );
+    case "no_match":
+      return (
+        <>
+          <CoachText text={response.text} />
+          <RoleList roles={response.closestRoles} onChip={onChip} label="Closest real occupations" />
+        </>
+      );
+    case "out_of_scope":
+      return (
+        <>
+          <CoachText text={response.text} />
+          <ChipRow chips={response.suggestions} onChip={onChip} label="Try one of these" />
+        </>
+      );
+    case "honest_limitation":
+      return (
+        <>
+          <CoachText text={response.text} />
+          <CiteList citations={response.citations} />
+          <ChipRow chips={response.offer} onChip={onChip} label="What I can cover" />
+        </>
+      );
+    case "guardrail":
+      return (
+        <>
+          <CoachText text={response.text} />
+          <ChipRow chips={response.offer} onChip={onChip} label="What I can cover" />
+        </>
+      );
+    case "transition":
+      return <TransitionBlock response={response} />;
+    case "related":
+      return (
+        <>
+          <CoachText text={response.text} />
+          <RoleList
+            roles={response.relatedRoles}
+            onChip={onChip}
+            label={`Occupations related to ${response.anchor.title}`}
+          />
+        </>
+      );
+    default: {
+      // Defensive: every current branch is handled above, so `response` is `never` here.
+      // But the server could add a branch we don't know yet — render it safely as prose +
+      // citations rather than crash (the graceful-degradation guarantee).
+      const r = response as { text?: string; citations?: Citation[] };
+      return <FallbackAnswer text={r.text ?? ""} citations={r.citations ?? []} />;
+    }
   }
+}
+
+// ---- Shared coaching-state pieces ------------------------------------------
+
+function CoachText({ text }: { text: string }) {
+  return (
+    <div className="bubble">
+      <ReactMarkdown>{text}</ReactMarkdown>
+    </div>
+  );
+}
+
+// A row of guided-choice buttons (recognition over recall). Each sends its prefill on activate.
+function ChipRow({
+  chips,
+  onChip,
+  label,
+}: {
+  chips?: Chip[];
+  onChip: (q: string) => void;
+  label: string;
+}) {
+  if (!chips?.length) return null;
+  return (
+    <div className="coach-actions" role="group" aria-label={label}>
+      {chips.map((c) => (
+        <button key={c.label} type="button" className="chip coach-action" onClick={() => onChip(c.prefill)}>
+          {c.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// State 11: a brief, warm, non-clinical acknowledgement shown above the branch content.
+function EmpathyNote() {
+  return (
+    <p className="empathy" role="note">
+      I hear you — let&apos;s take one practical step together.
+    </p>
+  );
+}
+
+// A list of real, cited roles — shared by no-match (State 5) and related (State 9).
+// Each role is tappable to drill in, carries a grounded "why", and shows its citation.
+function RoleList({
+  roles,
+  onChip,
+  label,
+}: {
+  roles: NamedRole[];
+  onChip: (q: string) => void;
+  label: string;
+}) {
+  return (
+    <ul className="role-list" aria-label={label}>
+      {roles.map((r) => (
+        <li key={r.socCode} className="role-item">
+          <button
+            type="button"
+            className="chip"
+            onClick={() => onChip(`Tell me about ${r.title}`)}
+          >
+            {r.title}
+          </button>
+          <p className="role-why">{r.why}</p>
+          <CitationChip citation={{ title: r.title, socCode: r.socCode }} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// ---- State 8: transition view (transfer · gap · prep) ----------------------
+// Describes option-fit and requirements only — never a score or prediction about the person.
+
+function TransitionBlock({
+  response,
+}: {
+  response: Extract<CoachResponse, { branch: "transition" }>;
+}) {
+  const { source, target, transfers, gaps, preparation, stepFlag, citations } = response;
+  return (
+    <>
+      <CoachText text={response.text} />
+      <article className="transition">
+        <p className="transition-head">
+          {source ? (
+            <>
+              From <strong>{source.title}</strong> to <strong>{target.title}</strong>
+            </>
+          ) : (
+            <>
+              Moving into <strong>{target.title}</strong>
+            </>
+          )}
+        </p>
+
+        {stepFlag && (
+          <p className="step-flag" role="note">
+            {stepFlag}
+          </p>
+        )}
+
+        <section className="transition-block">
+          <h3>What transfers</h3>
+          {transfers.length ? (
+            <ul>
+              {transfers.map((t, i) => (
+                <li key={i}>
+                  {t.label} <span className="kind-tag">{kindLabel(t.kind)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">Nothing clearly transfers in the data we have.</p>
+          )}
+        </section>
+
+        <section className="transition-block">
+          <h3>The gap</h3>
+          {gaps.length ? (
+            <ul>
+              {gaps.map((g, i) => (
+                <li key={i}>
+                  {g.label} <span className="kind-tag">{kindLabel(g.kind)}</span>
+                  {g.note ? <em className="gap-note"> — {g.note}</em> : null}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">No gap stood out in the data we have.</p>
+          )}
+        </section>
+
+        <section className="transition-block">
+          <h3>Typical preparation</h3>
+          <PreparationView preparation={preparation} />
+        </section>
+      </article>
+      <CiteList citations={citations} />
+    </>
+  );
+}
+
+function kindLabel(kind: "skill" | "ability" | "workActivity"): string {
+  return kind === "workActivity" ? "work activity" : kind;
+}
+
+function PreparationView({ preparation }: { preparation?: Preparation | string }) {
+  if (!preparation) return <p className="muted">Not covered in the data we have.</p>;
+  if (typeof preparation === "string") return <p>{preparation}</p>;
+  const rows: [string, string | number | undefined][] = [
+    ["Education", preparation.education],
+    ["Experience", preparation.experience],
+    ["Training", preparation.training],
+    ["Job Zone", preparation.jobZone],
+  ];
+  const present = rows.filter(([, v]) => v !== undefined && v !== "");
+  if (!present.length) return <p className="muted">Not covered in the data we have.</p>;
+  return (
+    <ul>
+      {present.map(([k, v]) => (
+        <li key={k}>
+          <strong>{k}:</strong> {v}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// ---- State 4: structured interest picker (clarify fallback intake) ---------
+
+function InterestPicker({
+  options,
+  onChip,
+}: {
+  options: InterestOption[];
+  onChip: (q: string) => void;
+}) {
+  const [selected, setSelected] = useState<string[]>([]);
+  function toggle(id: string) {
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  }
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!selected.length) return;
+    const labels = selected.map((id) => options.find((o) => o.id === id)?.label ?? id);
+    onChip(`I'm drawn to: ${labels.join(", ")}`);
+  }
+  return (
+    <form className="interest-form" onSubmit={onSubmit}>
+      <fieldset className="interest-picker">
+        <legend>Pick what pulls at you (choose any)</legend>
+        {options.map((o) => {
+          const fieldId = `interest-${o.id}`;
+          return (
+            <div key={o.id} className="interest-option">
+              <input
+                id={fieldId}
+                type="checkbox"
+                checked={selected.includes(o.id)}
+                onChange={() => toggle(o.id)}
+              />
+              <label htmlFor={fieldId}>{o.label}</label>
+            </div>
+          );
+        })}
+      </fieldset>
+      <button type="submit" className="send interest-submit" disabled={!selected.length}>
+        Show me careers
+      </button>
+    </form>
+  );
+}
+
+// A list of standalone citation chips (for states that cite without occupation cards).
+function CiteList({ citations }: { citations: Citation[] }) {
+  if (!citations.length) return null;
+  return (
+    <div className="cite-list">
+      {citations.map((c) => (
+        <CitationChip key={c.socCode} citation={c} />
+      ))}
+    </div>
+  );
 }
 
 // ---- State 2: Discovery answer (occupation blocks) -------------------------
@@ -294,16 +619,8 @@ function CitationChip({ citation }: { citation: Citation }) {
 function FallbackAnswer({ text, citations }: { text: string; citations: Citation[] }) {
   return (
     <>
-      <div className="bubble">
-        <ReactMarkdown>{text}</ReactMarkdown>
-      </div>
-      {citations.length > 0 && (
-        <div className="cite-list">
-          {citations.map((c) => (
-            <CitationChip key={c.socCode} citation={c} />
-          ))}
-        </div>
-      )}
+      <CoachText text={text} />
+      <CiteList citations={citations} />
     </>
   );
 }

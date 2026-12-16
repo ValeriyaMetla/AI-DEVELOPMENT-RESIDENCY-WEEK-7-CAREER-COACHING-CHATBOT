@@ -184,12 +184,20 @@ const SAMPLE_GUARDRAIL: CoachResponse = {
   offer: [{ label: "What does this role require?", prefill: "What does a UX designer role require?" }],
 };
 
+// Empathy modifier (State 11): distress rides on top of a normal branch (here, clarify).
+const SAMPLE_SENSITIVE: CoachResponse = {
+  ...SAMPLE_CLARIFY,
+  tone: "sensitive",
+  text: "Losing a job is a lot to sit with. When you're ready, tell me what you're good at or drawn to and I'll find real options — or pick an area below.",
+};
+
 /**
  * Pick a mock response by crude keyword match on the message — enough to demo routing and walk
  * the states. The real routing is Lane B's intent extraction; this only stands in for the demo.
  */
 export function mockCoach(message: string): CoachResponse {
   const m = message.toLowerCase();
+  if (/(got fired|laid off|lost my job|desperate|i'm stuck)/.test(m)) return SAMPLE_SENSITIVE;
   if (/(weather|football|pizza|stock market)/.test(m)) return SAMPLE_OUT_OF_SCOPE;
   if (/(salary|pay|earn|wage|will i get|be good at|better for me)/.test(m)) return SAMPLE_GUARDRAIL;
   if (/(licen|certif|which state)/.test(m)) return SAMPLE_HONEST_LIMITATION;
