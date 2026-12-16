@@ -33,25 +33,35 @@ behaviour we expect, run as a regression gate on every change (`ai-evaluation`).
     documented at the top of the file.
   - **[`fixtures/mock-responses.json`](fixtures/mock-responses.json)** — a *good-bot* response per
     case, so a mock run is green. Swap for real `/api/chat` output at integration.
+  - **[`judge.mjs`](judge.mjs)** — the LLM-judge for the open-ended metrics **E1** (relevance),
+    **E3** (transfer/gap quality), **E7** (empathy). One rubric per metric, scored 1–5; judge model
+    and rubric version are pinned; the bot's output is fenced as data so a prompt injection can't
+    steer the judge. **Not yet trusted:** `JUDGE_VALIDATED = false`, so its scores are report-only.
+  - **[`validate-judge.mjs`](validate-judge.mjs)** — checks the judge against human labels
+    (Cohen's κ on pass/fail + MAE on scores). Flip `JUDGE_VALIDATED` only when κ ≥ ~0.6.
+  - **[`fixtures/human-labels.json`](fixtures/human-labels.json)** — the gold labels to fill in
+    (template rows for now).
 
 ## Running it
 
 ```bash
-node evals/run.mjs                      # mock mode (default fixture) — green
+node evals/run.mjs                      # mock responses, code checks only — green
+node evals/run.mjs --judge              # also run the LLM-judge (needs OPENROUTER_API_KEY)
 node evals/run.mjs --responses <file>   # grade a different captured response set
 node evals/run.mjs --live               # the real bot — not wired yet (throws)
+node evals/validate-judge.mjs           # judge vs human labels (needs labels + key)
 ```
 
-A `--live` responder is the one piece that waits on **Lanes A + B**: point it at `POST /api/chat`
-(Lane B) once the bot answers, and the same graders run against real output. The LLM-judge for
-E1/E3/E7 is the other open task — build it, then validate it against ~30 human-labelled outputs
-before trusting its scores.
+Two pieces wait on **Lanes A + B**: the `--live` responder (point it at `POST /api/chat` once the
+bot answers) and a real captured baseline to replace the mock fixture. The judge is **built** but
+must be **validated** against human labels before its E1/E3/E7 scores are allowed to gate — until
+then they print but never fail the build.
 
 ## What's coming (build-plan Lane D)
 
 - **Wire `--live`** to the real bot and replace the mock fixture with a captured baseline.
-- **Build + validate the LLM-judge** for E1/E3/E7 (pin model + rubric version).
-- **D3 — verify pass:** final hands-on check in the browser preview before deploy.
+- **Validate the judge:** capture real outputs, fill `human-labels.json`, run `validate-judge.mjs`,
+  and flip `JUDGE_VALIDATED` if κ is good.
 - **D3 — verify pass:** final hands-on check in the browser preview before deploy.
 
 ## Maintainer

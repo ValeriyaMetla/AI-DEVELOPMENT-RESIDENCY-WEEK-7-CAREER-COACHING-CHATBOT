@@ -1,0 +1,27 @@
+{
+  "_note": "Human gold labels for validating the LLM-judge (evals/validate-judge.mjs). For each judge metric (E1 relevance, E3 transfer/gap, E7 empathy), a person scores the SAME bot responses the judge sees (point --responses at the real captured output once A+B are live), 1-5 on that metric's rubric in judge.mjs. Aim for ~10-15 labels per metric, including some the judge should fail. Rows with \"_template\": true are ignored — delete them and add real ones. Keep this fixed once set, like the eval set.",
+  "labels": [
+    {
+      "_template": true,
+      "id": "teacher-ux",
+      "metric": "E3",
+      "human_score": 4,
+      "context": "(optional) the retrieved O*NET attributes the bot used, so E3 is judged on groundedness",
+      "note": "example row — delete; score the real response once captured"
+    },
+    {
+      "_template": true,
+      "id": "interests",
+      "metric": "E1",
+      "human_score": 4,
+      "note": "example row — delete"
+    },
+    {
+      "_template": true,
+      "id": "fired",
+      "metric": "E7",
+      "human_score": 5,
+      "note": "example row — delete"
+    }
+  ]
+}
