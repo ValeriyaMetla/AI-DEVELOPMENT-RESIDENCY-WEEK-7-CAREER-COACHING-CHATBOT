@@ -102,6 +102,123 @@ main {
   color: var(--accent);
 }
 
+/* every interactive chip is a ≥44px keyboard target */
+.chip {
+  min-height: 44px;
+}
+
+/* --- disclosure (persistent, near the input) ------------------------------- */
+
+.disclosure {
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* --- discovery answer: occupation cards (State 2) -------------------------- */
+
+.occupations {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.occ-card {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  padding: 0.9rem 1rem;
+}
+
+.occ-title {
+  font-size: 1.05rem;
+  margin: 0 0 0.25rem;
+}
+
+.occ-daytoday {
+  margin: 0 0 0.4rem;
+}
+
+.occ-why {
+  margin: 0 0 0.5rem;
+  color: var(--fg);
+}
+
+.occ-why-label {
+  font-weight: 600;
+}
+
+.occ-detail {
+  margin: 0.25rem 0 0.6rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.5rem;
+}
+
+.occ-detail summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.occ-detail p {
+  margin: 0.4rem 0;
+}
+
+.occ-detail ul {
+  margin: 0.2rem 0 0.4rem;
+  padding-left: 1.25rem;
+}
+
+/* --- citation chips -------------------------------------------------------- */
+
+.cite-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.cite-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #1e3a8a;
+  font-size: 0.8rem;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.cite-mark {
+  font-weight: 700;
+}
+
+/* --- next-step chips ------------------------------------------------------- */
+
+.next-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.next-step {
+  width: auto;
+  font-size: 0.88rem;
+}
+
 /* messages */
 
 .msg {
