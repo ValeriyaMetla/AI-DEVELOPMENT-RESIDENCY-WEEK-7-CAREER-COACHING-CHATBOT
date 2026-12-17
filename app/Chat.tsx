@@ -33,15 +33,26 @@ async function getResponse(message: string, history: { role: string; content: st
     await new Promise((r) => setTimeout(r, 550));
     return mockCoach(message);
   }
-  const res = await fetch("/api/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, history }),
-  });
-  const data: unknown = await res.json();
+  let res: Response;
+  try {
+    res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, history }),
+    });
+  } catch {
+    // Network / connection failure — show a friendly message, not the raw "Failed to fetch".
+    throw new Error("I couldn't reach the server. Please check your connection and try again.");
+  }
+  let data: unknown = {};
+  try {
+    data = await res.json();
+  } catch {
+    // Non-JSON response; fall through to status-based handling below.
+  }
   if (!res.ok) {
     const err = typeof data === "object" && data && "error" in data ? (data as { error?: unknown }).error : undefined;
-    throw new Error(typeof err === "string" ? err : "Request failed. Please try again.");
+    throw new Error(typeof err === "string" ? err : "Something went wrong. Please try again.");
   }
   return fromApiResponse(data);
 }
@@ -150,10 +161,10 @@ export default function Chat() {
         {loading && (
           <div className="msg assistant">
             <div className="bubble thinking">
-              <span className="sr-only">Finding careers…</span>
               <span className="dot" aria-hidden="true" />
               <span className="dot" aria-hidden="true" />
               <span className="dot" aria-hidden="true" />
+              <span className="thinking-label">Searching O*NET…</span>
             </div>
           </div>
         )}
@@ -531,14 +542,24 @@ function InterestPicker({
 }
 
 // A list of standalone citation chips (for states that cite without occupation cards).
+// A short list shows inline; a long one collapses so grounding stays visible without a wall
+// of chips (the server may cite every retrieved match, not just the ones named in the answer).
+const CITE_INLINE_MAX = 3;
 function CiteList({ citations }: { citations: Citation[] }) {
   if (!citations.length) return null;
-  return (
+  const chips = (
     <div className="cite-list">
       {citations.map((c) => (
         <CitationChip key={c.socCode} citation={c} />
       ))}
     </div>
+  );
+  if (citations.length <= CITE_INLINE_MAX) return chips;
+  return (
+    <details className="cite-collapse">
+      <summary>Grounded on {citations.length} O*NET occupations</summary>
+      {chips}
+    </details>
   );
 }
 

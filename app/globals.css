@@ -461,6 +461,31 @@ main {
   align-items: center;
 }
 
+.thinking-label {
+  margin-left: 0.35rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* collapsed citation list (when the server cites many occupations) */
+
+.cite-collapse {
+  margin-top: 0.4rem;
+}
+
+.cite-collapse > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 0.82rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.cite-collapse .cite-list {
+  margin-top: 0.1rem;
+}
+
 .dot {
   width: 0.5rem;
   height: 0.5rem;
