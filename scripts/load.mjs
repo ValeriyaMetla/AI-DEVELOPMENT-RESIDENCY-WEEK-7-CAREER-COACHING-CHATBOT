@@ -135,6 +135,30 @@ const workActivities = forKnownOccupation(
   pivotImLv(readCsv('work_activities.txt', '\t'), 'work_activity')
 );
 
+// Detailed Work Activities (DWA) — the specific actions on the job. O*NET gives a
+// task->DWA crosswalk (tasks_to_dwa) and a DWA id->title reference (dwa_reference); we
+// join them and dedupe to one row per (occupation, DWA), since the same DWA can attach
+// via several of an occupation's tasks. Tab-delimited sources.
+const dwaTitleById = new Map(
+  readCsv('dwa_reference.txt', '\t').map((r) => [r['DWA Element ID'], r['DWA Element Name']])
+);
+const dwaSeen = new Set();
+const detailedWorkActivities = forKnownOccupation(
+  readCsv('tasks_to_dwa.txt', '\t')
+    .map((r) => ({
+      onet_soc_code: r['O*NET-SOC Code'],
+      dwa_id: r['DWA Element ID'],
+      dwa: dwaTitleById.get(r['DWA Element ID']) ?? null,
+    }))
+    .filter((r) => {
+      if (!r.dwa) return false; // drop any DWA id that has no title in the reference
+      const key = `${r.onet_soc_code}\u0000${r.dwa_id}`; // dedupe (occupation, DWA)
+      if (dwaSeen.has(key)) return false;
+      dwaSeen.add(key);
+      return true;
+    })
+);
+
 const knowledge = forKnownOccupation(
   readCsv('knowledge.csv')
     .filter((r) => r['Scale ID'] === 'IM')
@@ -236,6 +260,7 @@ async function main() {
     'occupation_job_zones',
     'occupation_interest_high_points',
     'occupation_interests',
+    'occupation_detailed_work_activities',
     'occupation_work_activities',
     'occupation_abilities',
     'occupation_knowledge',
@@ -254,6 +279,7 @@ async function main() {
   await insertBatched('occupation_skills', skills);
   await insertBatched('occupation_abilities', abilities);
   await insertBatched('occupation_work_activities', workActivities);
+  await insertBatched('occupation_detailed_work_activities', detailedWorkActivities);
   await insertBatched('occupation_knowledge', knowledge);
   await insertBatched('occupation_interests', interests);
   await insertBatched('occupation_interest_high_points', interestHighPoints);

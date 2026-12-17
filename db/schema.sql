@@ -140,6 +140,20 @@ create table occupation_work_activities (
 );
 create index on occupation_work_activities (onet_soc_code);
 
+-- 13. Detailed Work Activities (DWA)
+--    The specific actions a person performs on the job (e.g. "Monitor patient conditions
+--    during treatments"), from O*NET's Tasks->DWAs crosswalk resolved to the DWA title.
+--    Deduped to one row per (occupation, DWA) — a DWA can attach via several tasks. The
+--    strongest signal that experience carries over between occupations (powers A5). The
+--    dwa_id is O*NET's DWA Element ID, kept so A5 can match DWAs across occupations by id.
+create table occupation_detailed_work_activities (
+  id            bigint generated always as identity primary key,
+  onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
+  dwa_id        text not null,
+  dwa           text not null
+);
+create index on occupation_detailed_work_activities (onet_soc_code);
+
 -- Row-Level Security: these are read-only reference tables, read ONLY by our server.
 -- RLS on + no policies = the public/anon key cannot read or write; the server uses the
 -- service-role key (server-side only, like the OpenRouter key) to load and query.
@@ -151,6 +165,7 @@ alter table occupation_interests enable row level security;
 alter table occupation_interest_high_points enable row level security;
 alter table occupation_abilities enable row level security;
 alter table occupation_work_activities enable row level security;
+alter table occupation_detailed_work_activities enable row level security;
 alter table occupation_job_zones enable row level security;
 alter table occupation_job_titles enable row level security;
 alter table occupation_related   enable row level security;
