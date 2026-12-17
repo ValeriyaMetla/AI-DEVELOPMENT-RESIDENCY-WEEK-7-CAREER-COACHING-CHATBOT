@@ -2,8 +2,12 @@ import "server-only";
 import { callModel } from "@/lib/data/openrouter";
 import {
   findOccupations,
+  findOccupationsWithRelated,
   getOccupationProfile,
+  getRelatedOccupations,
+  getTransitionProfile,
   matchByInterest,
+  matchByInterestHighPoint,
   RIASEC_TYPES,
   type OccupationMatch,
   type OccupationProfile,
@@ -13,10 +17,13 @@ import type {
   Chip,
   Citation,
   CoachResponse,
+  GapItem,
   InterestOption,
   OccupationBlock,
-  RiasecId,
+  Preparation,
+  TransferItem,
 } from "./contract";
+import { jobZoneStepFlag, scoreTransition } from "./fit-scorer";
 
 /**
  * The career-coach workflow (Domain layer) — a two-step prompt chain (ADR-0001):
@@ -350,7 +357,9 @@ async function handleOccupationInfo(
   query: string,
   history: HistoryTurn[],
 ): Promise<CoachResponse> {
-  const matches = await findOccupations(query, 5);
+  // findOccupationsWithRelated fills thin results with O*NET neighbours, so a loose
+  // query ("baker") still yields a real set instead of a dead-end (A4 recall).
+  const matches = await findOccupationsWithRelated(query, 5);
 
   if (matches.length === 0) {
     return honestLimitation(
@@ -384,11 +393,14 @@ async function handleInterestMatch(
   history: HistoryTurn[],
 ): Promise<CoachResponse> {
   const topic = intent.topicQuery?.trim();
-  let matches: OccupationMatch[] = topic ? await findOccupations(topic, 6) : [];
+  let matches: OccupationMatch[] = topic ? await findOccupationsWithRelated(topic, 6) : [];
   let header = `Careers in O*NET related to "${topic}":`;
 
   if (matches.length === 0 && intent.riasecType) {
-    matches = await matchByInterest(intent.riasecType, 6);
+    // Interest high-point first (occupations whose TOP interest is this type — a crisper
+    // "fits me" match), then the broader importance-ranked interest match as a fallback.
+    matches = await matchByInterestHighPoint(intent.riasecType, 6);
+    if (matches.length === 0) matches = await matchByInterest(intent.riasecType, 6);
     header = `Careers that strongly match the O*NET interest type ${intent.riasecType}:`;
   }
 
@@ -463,26 +475,160 @@ function honestLimitation(text: string, offer: Chip[] = GUARDRAIL_CHIPS): CoachR
   return { branch: "honest_limitation", text, citations: [], roles: [], offer };
 }
 
-// --- NOT YET WIRED: transition + related -----------------------------------
-// These need Lane A's getTransitionProfile() / getRelatedOccupations(), which
-// are built on branch claude/lane-a-data-b4b24f but not merged into this branch
-// yet. Per the agreed incremental path they DEGRADE to honest_limitation until
-// then (Lane C renders prose; Lane D sees honest_limitation, not a wrong answer).
-// WIRING POINT (when A5 lands): import those fns, compute transfer/gap with the
-// ADR-0012 scorer, and return branch:"transition" / branch:"related".
+// --- transition + related (wired to Lane A's A5 data) ----------------------
 
-function transitionNotReady(target?: string): CoachResponse {
-  const who = target ? ` into ${target}` : "";
-  return honestLimitation(
-    `I can't map that move${who} in detail yet — the transfer-and-gap data is still coming online. In the meantime I can tell you what either role involves, the skills it needs, and the typical preparation. Name a role and I'll pull what O*NET has.`,
-  );
+/** related — single-hop O*NET neighbours of a named role, each cited (S5, ADR-0012). */
+async function handleRelated(
+  message: string,
+  query: string,
+  history: HistoryTurn[],
+): Promise<CoachResponse> {
+  const anchorMatches = await findOccupations(query, 3);
+  if (anchorMatches.length === 0) {
+    return honestLimitation(
+      `I couldn't find an O*NET occupation for "${query.trim()}" to find neighbours for. Name a role and I'll show what's related.`,
+    );
+  }
+  const anchor = anchorMatches[0];
+  const neighbours = await getRelatedOccupations(anchor.onet_soc_code, 6);
+
+  // No neighbours in O*NET → honest limitation; NEVER invent neighbours (S5 P0).
+  if (neighbours.length === 0) {
+    return honestLimitation(
+      `O*NET doesn't list related occupations for ${anchor.title}. I can still tell you what the role itself involves — just ask.`,
+      [{ label: `What does a ${anchor.title} do?`, prefill: `What does a ${anchor.title} do?` }],
+    );
+  }
+
+  const dataBlock = [
+    `Anchor occupation: ${anchor.title} (${anchor.onet_soc_code})`,
+    "O*NET lists these as related occupations (closest first):",
+    ...neighbours.map(
+      (n) =>
+        `- ${n.title} (${n.onet_soc_code})${n.relatedness_tier ? ` [${n.relatedness_tier}]` : ""}${n.description ? ` — ${firstSentence(n.description)}` : ""}`,
+    ),
+  ].join("\n");
+  const text = await narrate(message, dataBlock, history);
+
+  return {
+    branch: "related",
+    text,
+    citations: toCitations([anchor, ...neighbours]),
+    roles: neighbours.map((n) => n.title),
+    anchor: { title: anchor.title, socCode: anchor.onet_soc_code },
+    relatedRoles: neighbours.map((n) => ({
+      title: n.title,
+      socCode: n.onet_soc_code,
+      why: firstSentence(n.description) || `O*NET lists this as related to ${anchor.title}`,
+    })),
+  };
 }
 
-function relatedNotReady(anchor?: string): CoachResponse {
-  const who = anchor ? ` to ${anchor}` : "";
-  return honestLimitation(
-    `I can't list the careers related${who} yet — that part of the data is still coming online. I can tell you what a role itself involves, though — name one and I'll share what O*NET has on it.`,
-  );
+/** transition — source → target: what transfers, the level-aware gap, typical prep (S4, ADR-0012). */
+async function handleTransition(
+  message: string,
+  intent: Intent,
+  history: HistoryTurn[],
+): Promise<CoachResponse> {
+  const targetQuery = (intent.targetQuery ?? "").trim();
+  const targetMatches = await findOccupations(targetQuery, 3);
+  if (targetMatches.length === 0) {
+    return honestLimitation(
+      `I couldn't find an O*NET occupation for "${targetQuery}" to move toward. Name a target role and I'll map what transfers and the gap.`,
+    );
+  }
+  const target = targetMatches[0];
+
+  const sourceQuery = intent.sourceQuery?.trim();
+  const sourceMatches = sourceQuery ? await findOccupations(sourceQuery, 3) : [];
+  const source = sourceMatches[0] ?? null;
+
+  // Transfer/gap needs source+target TransitionProfiles; prep + Job-Zone step need the
+  // full profiles. Targeted, parallel reads (this is the richest, least-frequent branch).
+  const [targetTp, targetProfile, sourceTp, sourceProfile] = await Promise.all([
+    getTransitionProfile(target.onet_soc_code),
+    getOccupationProfile(target.onet_soc_code),
+    source ? getTransitionProfile(source.onet_soc_code) : Promise.resolve(null),
+    source ? getOccupationProfile(source.onet_soc_code) : Promise.resolve(null),
+  ]);
+
+  // The scorer runs ONLY with both profiles — no source means no transfer/gap (we ask for it).
+  let transfers: TransferItem[] = [];
+  let gaps: GapItem[] = [];
+  if (sourceTp && targetTp) {
+    const scored = scoreTransition(sourceTp, targetTp);
+    transfers = scored.transfers;
+    gaps = scored.gaps;
+  }
+
+  const jz = targetProfile?.jobZone;
+  const preparation: Preparation | undefined = jz
+    ? {
+        education: jz.education ?? undefined,
+        experience: jz.experience ?? undefined,
+        training: jz.job_training ?? undefined,
+        jobZone: jz.job_zone,
+      }
+    : undefined;
+  const stepFlag = jobZoneStepFlag(sourceProfile?.jobZone?.job_zone, targetProfile?.jobZone?.job_zone);
+
+  // DATA block for grounded narration (facts only — the scorer already computed the sets).
+  const dataLines: string[] = [];
+  if (source) dataLines.push(`Current role: ${source.title} (${source.onet_soc_code})`);
+  dataLines.push(`Target role: ${target.title} (${target.onet_soc_code})`);
+  if (transfers.length) {
+    dataLines.push(`What transfers (already in the current role): ${transfers.map((t) => t.label).join(", ")}`);
+  }
+  if (gaps.length) {
+    dataLines.push(`Gaps to build for the target: ${gaps.map((g) => `${g.label}${g.note ? ` (${g.note})` : ""}`).join("; ")}`);
+  }
+  if (preparation) {
+    const prepText = [preparation.education, preparation.experience, preparation.training]
+      .filter(Boolean)
+      .join(" ");
+    if (prepText) dataLines.push(`Typical preparation for the target: ${prepText}`);
+  }
+  if (!source) {
+    dataLines.push(
+      "The current role was not identified, so what-transfers and the gap can't be mapped yet — invite the user to name their current role.",
+    );
+  }
+  const text = await narrate(message, dataLines.join("\n"), history);
+
+  // context: the retrieved attribute sets, for Lane D's E3 groundedness judge (UI ignores it).
+  const context = {
+    target: {
+      socCode: target.onet_soc_code,
+      title: target.title,
+      skills: targetTp?.skills.map((a) => a.label),
+      abilities: targetTp?.abilities.map((a) => a.label),
+      workActivities: targetTp?.workActivities.map((a) => a.label),
+    },
+    source:
+      source && sourceTp
+        ? {
+            socCode: source.onet_soc_code,
+            title: source.title,
+            skills: sourceTp.skills.map((a) => a.label),
+            abilities: sourceTp.abilities.map((a) => a.label),
+            workActivities: sourceTp.workActivities.map((a) => a.label),
+          }
+        : undefined,
+  };
+
+  return {
+    branch: "transition",
+    text,
+    citations: source ? toCitations([source, target]) : toCitations([target]),
+    roles: source ? [source.title, target.title] : [target.title],
+    source: source ? { title: source.title, socCode: source.onet_soc_code } : undefined,
+    target: { title: target.title, socCode: target.onet_soc_code },
+    transfers,
+    gaps,
+    preparation,
+    stepFlag,
+    context,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -512,9 +658,9 @@ async function route(message: string, intent: Intent, history: HistoryTurn[]): P
     case "interest_match":
       return handleInterestMatch(message, intent, history);
     case "related":
-      return relatedNotReady(intent.occupationQuery); // TODO: wire when Lane A merges
+      return handleRelated(message, intent.occupationQuery ?? message, history);
     case "transition":
-      return transitionNotReady(intent.targetQuery); // TODO: wire when Lane A merges
+      return handleTransition(message, intent, history);
     case "occupation_info":
     default:
       return handleOccupationInfo(message, intent.occupationQuery ?? message, history);
