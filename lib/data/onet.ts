@@ -67,64 +67,79 @@ function exactnessRank(title: string, term: string): number {
   return 2;
 }
 
-/**
- * 1. Find candidate occupations from free text (Option A: case-insensitive
- *    substring match), in order of signal strength until `limit` is filled:
- *      1. occupation title        (strongest — a direct hit)
- *      2. occupation description   (the term shows up in what the job is)
- *      3. alternate / reported job titles (the O*NET crosswalk) — so a real-world
- *         title like "data analyst", which is no occupation's title, still reaches
- *         Data Scientists / Business Intelligence Analysts / Statisticians.
- *    Each tier only runs if earlier ones left room, so it never disturbs a query
- *    that already matched well.
- */
-export async function findOccupations(
-  query: string,
-  limit = 5,
-): Promise<OccupationMatch[]> {
-  const term = query.trim();
-  if (!term) return [];
-  const pattern = likeContains(term);
-  const supabase = getSupabase();
+// Common filler words dropped from keyword splitting, so "I want to work in tech" searches
+// on "tech", not on "want"/"work". Kept short on purpose — real occupation terms stay.
+const STOPWORDS = new Set([
+  "the", "a", "an", "and", "or", "of", "to", "in", "for", "with", "on", "at", "as",
+  "is", "are", "be", "my", "i", "want", "work", "working", "job", "jobs", "career",
+  "careers", "like", "into", "something", "someone", "who", "that",
+]);
 
-  const byTitle = await supabase
-    .from("occupations")
-    .select("onet_soc_code, title, description")
-    .ilike("title", pattern)
-    .limit(limit);
-  if (byTitle.error) throw new Error(`findOccupations(title): ${byTitle.error.message}`);
-
-  const results: OccupationMatch[] = byTitle.data ?? [];
-  if (results.length >= limit) return results;
-
-  const byDesc = await supabase
-    .from("occupations")
-    .select("onet_soc_code, title, description")
-    .ilike("description", pattern)
-    .limit(limit - results.length);
-  if (byDesc.error) throw new Error(`findOccupations(desc): ${byDesc.error.message}`);
-
-  const seen = new Set(results.map((r) => r.onet_soc_code));
-  for (const row of byDesc.data ?? []) {
-    if (!seen.has(row.onet_soc_code)) results.push(row);
+// Split free text into distinct search keywords (lowercased, filler + short words removed),
+// so a multi-word query can match on its parts. Treats input strictly as data.
+function keywords(query: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const w of query.toLowerCase().split(/[^a-z0-9]+/)) {
+    if (w.length < 3 || STOPWORDS.has(w) || seen.has(w)) continue;
+    seen.add(w);
+    out.push(w);
   }
-  if (results.length >= limit) return results;
+  return out;
+}
 
-  // Tier 3 — alternate / reported job titles. Match the user's text against O*NET's
-  // job-title crosswalk, prefer exact title hits, then map the winning codes back to
-  // occupations. Bounded by `.limit()`; the pattern is the same escaped value.
-  const byAltTitle = await supabase
+// Character-trigram Jaccard similarity (0..1) for app-side fuzzy matching — catches typos
+// and near-misses ("bakor" ~ "Bakers") without a Postgres extension. The occupation set is
+// ~1k titles, so ranking them in-process is cheap and only runs as a last-resort fallback.
+function trigrams(s: string): Set<string> {
+  const t = ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const grams = new Set<string>();
+  for (let i = 0; i + 3 <= t.length; i++) grams.add(t.slice(i, i + 3));
+  return grams;
+}
+// Sørensen–Dice coefficient over character trigrams (0..1). More forgiving than Jaccard
+// for short strings, which matters for single-word typos ("bakor" ~ "Bakers").
+function diceTrigram(a: string, b: string): number {
+  const A = trigrams(a);
+  const B = trigrams(b);
+  if (A.size === 0 || B.size === 0) return 0;
+  let shared = 0;
+  for (const g of A) if (B.has(g)) shared++;
+  return (2 * shared) / (A.size + B.size);
+}
+// Fuzzy score of a query against an occupation title: the better of the whole-title
+// similarity and the best single title word that STARTS with the same letter as the query.
+// Typos rarely change the first letter, so that gate stops a short query from latching onto
+// an unrelated long word (e.g. "nurce" matching "resource"). Used only by the fuzzy tier.
+function fuzzyTitleScore(query: string, title: string): number {
+  let best = diceTrigram(query, title);
+  const first = query.toLowerCase().replace(/[^a-z0-9]/g, "")[0];
+  if (!first) return best;
+  for (const w of title.toLowerCase().split(/[^a-z0-9]+/)) {
+    if (w.length < 3 || w[0] !== first) continue;
+    const s = diceTrigram(query, w);
+    if (s > best) best = s;
+  }
+  return best;
+}
+
+// Match the user's text against O*NET's alternate / reported job-title crosswalk, ranked
+// by closeness (exact > starts-with > contains), tie-broken toward titles reported by more
+// sources, then mapped back to occupations. Returns up to `max` occupations in rank order.
+// `term` is passed as an escaped query value; the lookup is bounded.
+async function matchAltTitles(
+  supabase: ReturnType<typeof getSupabase>,
+  term: string,
+  max: number,
+): Promise<OccupationMatch[]> {
+  const hit = await supabase
     .from("occupation_job_titles")
     .select("onet_soc_code, job_title, source_count")
-    .ilike("job_title", pattern)
+    .ilike("job_title", likeContains(term))
     .limit(100);
-  if (byAltTitle.error) {
-    throw new Error(`findOccupations(jobTitle): ${byAltTitle.error.message}`);
-  }
+  if (hit.error) throw new Error(`findOccupations(jobTitle): ${hit.error.message}`);
 
-  // Rank hits by closeness (exact > starts-with > contains); break ties toward the title
-  // reported by more O*NET sources (more canonical), then by code for a stable order.
-  const ranked = (byAltTitle.data ?? [])
+  const ranked = (hit.data ?? [])
     .map((r) => ({
       code: r.onet_soc_code,
       rank: exactnessRank(r.job_title, term),
@@ -135,30 +150,127 @@ export async function findOccupations(
         a.rank - b.rank || b.sources - a.sources || a.code.localeCompare(b.code),
     );
 
-  const need = limit - results.length;
   const pickedCodes: string[] = [];
+  const picked = new Set<string>();
   for (const { code } of ranked) {
-    if (seen.has(code)) continue;
-    seen.add(code);
+    if (picked.has(code)) continue;
+    picked.add(code);
     pickedCodes.push(code);
-    if (pickedCodes.length >= need) break;
+    if (pickedCodes.length >= max) break;
   }
+  if (pickedCodes.length === 0) return [];
 
-  if (pickedCodes.length > 0) {
-    const occ = await supabase
-      .from("occupations")
-      .select("onet_soc_code, title, description")
-      .in("onet_soc_code", pickedCodes);
-    if (occ.error) {
-      throw new Error(`findOccupations(jobTitle→occupation): ${occ.error.message}`);
+  const occ = await supabase
+    .from("occupations")
+    .select("onet_soc_code, title, description")
+    .in("onet_soc_code", pickedCodes);
+  if (occ.error) throw new Error(`findOccupations(jobTitle→occupation): ${occ.error.message}`);
+
+  // Preserve our ranked order — the `.in()` result order is not guaranteed.
+  const byCode = new Map((occ.data ?? []).map((o) => [o.onet_soc_code, o]));
+  const out: OccupationMatch[] = [];
+  for (const code of pickedCodes) {
+    const o = byCode.get(code);
+    if (o) out.push(o);
+  }
+  return out;
+}
+
+/**
+ * 1. Find candidate occupations from free text, broadening the search in tiers until
+ *    `limit` is filled — high-precision tiers first, so a clean query is never disturbed:
+ *      1. occupation title        (strongest — a direct hit)
+ *      2. occupation description   (the term shows up in what the job is)
+ *      3. alternate / reported job titles (the O*NET crosswalk) — so "data analyst",
+ *         which is no occupation's title, still reaches Data Scientists etc.
+ *      4. keyword split           — match the words of a multi-word query ("pastry baker",
+ *         "work in tech") against titles + alternate titles, so partial queries still land
+ *      5. fuzzy fallback          — rank all titles by trigram similarity for typos /
+ *         near-misses ("bakor"), only when the earlier tiers came up short
+ *    Each tier only runs if earlier ones left room; this fixes over-refusal on messy,
+ *    partial, and misspelled input. (Semantic neighbours — "baker" -> "chef" — are not a
+ *    text problem; getRelatedOccupations / findOccupationsWithRelated cross that bridge.)
+ *    All user text is passed as escaped query VALUES and every query is bounded.
+ */
+export async function findOccupations(
+  query: string,
+  limit = 5,
+): Promise<OccupationMatch[]> {
+  const term = query.trim();
+  if (!term) return [];
+  const supabase = getSupabase();
+  const pattern = likeContains(term);
+
+  const results: OccupationMatch[] = [];
+  const seen = new Set<string>();
+  const add = (rows: readonly OccupationMatch[] | null | undefined) => {
+    for (const row of rows ?? []) {
+      if (results.length >= limit) break;
+      if (seen.has(row.onet_soc_code)) continue;
+      seen.add(row.onet_soc_code);
+      results.push(row);
     }
-    // Preserve our ranked order — the `.in()` result order is not guaranteed.
-    const byCode = new Map((occ.data ?? []).map((o) => [o.onet_soc_code, o]));
-    for (const code of pickedCodes) {
-      const o = byCode.get(code);
-      if (o) results.push(o);
+  };
+
+  // Tier 1 — full-phrase title match (strongest).
+  const byTitle = await supabase
+    .from("occupations")
+    .select("onet_soc_code, title, description")
+    .ilike("title", pattern)
+    .limit(limit);
+  if (byTitle.error) throw new Error(`findOccupations(title): ${byTitle.error.message}`);
+  add(byTitle.data);
+  if (results.length >= limit) return results;
+
+  // Tier 2 — full-phrase description match.
+  const byDesc = await supabase
+    .from("occupations")
+    .select("onet_soc_code, title, description")
+    .ilike("description", pattern)
+    .limit(limit);
+  if (byDesc.error) throw new Error(`findOccupations(desc): ${byDesc.error.message}`);
+  add(byDesc.data);
+  if (results.length >= limit) return results;
+
+  // Tier 3 — alternate / reported job titles (full phrase).
+  add(await matchAltTitles(supabase, term, limit));
+  if (results.length >= limit) return results;
+
+  // Tier 4 — keyword split: only for multi-word queries, match each word against titles
+  // and alternate titles. Each word is independently escaped and the queries are bounded.
+  const words = keywords(term);
+  if (words.length > 1) {
+    for (const w of words) {
+      if (results.length >= limit) break;
+      const byKwTitle = await supabase
+        .from("occupations")
+        .select("onet_soc_code, title, description")
+        .ilike("title", likeContains(w))
+        .limit(limit);
+      if (byKwTitle.error) throw new Error(`findOccupations(kwTitle): ${byKwTitle.error.message}`);
+      add(byKwTitle.data);
+    }
+    for (const w of words) {
+      if (results.length >= limit) break;
+      add(await matchAltTitles(supabase, w, limit));
     }
   }
+  if (results.length >= limit) return results;
+
+  // Tier 5 — fuzzy fallback for typos / near-misses. Scan all titles once and rank by
+  // trigram similarity; take the closest above a threshold. Only reached when the exact
+  // and keyword tiers left the result set short, so the full scan is rare.
+  const all = await supabase
+    .from("occupations")
+    .select("onet_soc_code, title, description");
+  if (all.error) throw new Error(`findOccupations(fuzzy): ${all.error.message}`);
+  const fuzzy = (all.data ?? [])
+    .filter((o) => !seen.has(o.onet_soc_code))
+    .map((o) => ({ o, score: fuzzyTitleScore(term, o.title) }))
+    .filter((x) => x.score >= 0.35)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.o);
+  add(fuzzy);
 
   return results;
 }
@@ -274,6 +386,86 @@ export async function matchByInterest(
   for (const r of rows) {
     const occ = Array.isArray(r.occupations) ? r.occupations[0] : r.occupations;
     if (occ) out.push(occ);
+  }
+  return out;
+}
+
+export type RelatedOccupation = OccupationMatch & {
+  relatedness_tier: string | null;
+  relatedness_index: number | null;
+};
+
+/**
+ * 4. Related occupations for a given occupation — O*NET's own occupation-to-occupation
+ *    crosswalk (the `occupation_related` table). This is the bridge that text search
+ *    cannot cross: "Bakers" -> Chefs and Head Cooks, Cooks (Restaurant), Food Batchmakers.
+ *    Returned in O*NET's relatedness order (closest first), each still carrying its code +
+ *    title so answers stay grounded. Powers "careers like this" and transition bridges.
+ */
+export async function getRelatedOccupations(
+  code: string,
+  limit = 10,
+): Promise<RelatedOccupation[]> {
+  const supabase = getSupabase();
+
+  const rel = await supabase
+    .from("occupation_related")
+    .select("related_onet_soc_code, relatedness_tier, relatedness_index")
+    .eq("onet_soc_code", code)
+    .order("relatedness_index", { ascending: true })
+    .limit(limit);
+  if (rel.error) throw new Error(`getRelatedOccupations(edges): ${rel.error.message}`);
+
+  const edges = rel.data ?? [];
+  if (edges.length === 0) return [];
+
+  const codes = edges.map((e) => e.related_onet_soc_code);
+  const occ = await supabase
+    .from("occupations")
+    .select("onet_soc_code, title, description")
+    .in("onet_soc_code", codes);
+  if (occ.error) throw new Error(`getRelatedOccupations(occupations): ${occ.error.message}`);
+
+  // Preserve O*NET's relatedness order — the `.in()` result order is not guaranteed.
+  const byCode = new Map((occ.data ?? []).map((o) => [o.onet_soc_code, o]));
+  const out: RelatedOccupation[] = [];
+  for (const e of edges) {
+    const o = byCode.get(e.related_onet_soc_code);
+    if (o) {
+      out.push({
+        ...o,
+        relatedness_tier: e.relatedness_tier,
+        relatedness_index: e.relatedness_index,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Broadened recall that also crosses the related-occupation graph: the direct text matches
+ * first, then (only to fill remaining slots) the neighbours of the strongest match — so a
+ * query like "baker" returns Bakers AND related culinary roles (Chefs, Cooks, Food
+ * Batchmakers) instead of a single dead-end. Direct matches always lead; results are
+ * deduped. Thin by design — the service layer can still call findOccupations and
+ * getRelatedOccupations separately when it wants finer control.
+ */
+export async function findOccupationsWithRelated(
+  query: string,
+  limit = 6,
+): Promise<OccupationMatch[]> {
+  const direct = await findOccupations(query, limit);
+  if (direct.length === 0 || direct.length >= limit) return direct;
+
+  const seen = new Set(direct.map((d) => d.onet_soc_code));
+  const related = await getRelatedOccupations(direct[0].onet_soc_code, limit);
+
+  const out: OccupationMatch[] = [...direct];
+  for (const r of related) {
+    if (out.length >= limit) break;
+    if (seen.has(r.onet_soc_code)) continue;
+    seen.add(r.onet_soc_code);
+    out.push({ onet_soc_code: r.onet_soc_code, title: r.title, description: r.description });
   }
   return out;
 }
