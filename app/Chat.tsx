@@ -112,10 +112,11 @@ export default function Chat() {
 
         {loading && (
           <div className="msg assistant">
-            <div className="bubble thinking" aria-label="Thinking">
-              <span className="dot" />
-              <span className="dot" />
-              <span className="dot" />
+            <div className="bubble thinking">
+              <span className="sr-only">Finding careers…</span>
+              <span className="dot" aria-hidden="true" />
+              <span className="dot" aria-hidden="true" />
+              <span className="dot" aria-hidden="true" />
             </div>
           </div>
         )}
@@ -362,7 +363,7 @@ function TransitionBlock({
     <>
       <CoachText text={response.text} />
       <article className="transition">
-        <p className="transition-head">
+        <h2 className="transition-head">
           {source ? (
             <>
               From <strong>{source.title}</strong> to <strong>{target.title}</strong>
@@ -372,7 +373,7 @@ function TransitionBlock({
               Moving into <strong>{target.title}</strong>
             </>
           )}
-        </p>
+        </h2>
 
         {stepFlag && (
           <p className="step-flag" role="note">
@@ -538,7 +539,7 @@ function OccupationCard({ occ, onChip }: { occ: OccupationBlock; onChip: (q: str
       occ.detail.preparation);
   return (
     <article className="occ-card">
-      <h3 className="occ-title">{occ.title}</h3>
+      <h2 className="occ-title">{occ.title}</h2>
       <p className="occ-daytoday">{occ.dayToDay}</p>
       {occ.whyItFits && (
         <p className="occ-why">
