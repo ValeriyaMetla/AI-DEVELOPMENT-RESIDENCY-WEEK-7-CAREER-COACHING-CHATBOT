@@ -14,9 +14,9 @@ import type {
 } from "./coach-contract";
 import { mockCoach } from "./mock/responses";
 
-// Lane B's API isn't contract-shaped yet, so build against the mock (see lane-c-ui-contract.md).
-// When the real /api/chat returns a CoachResponse, set this to false — renderers don't change.
-const USE_MOCK = true;
+// Wired to the real /api/chat. Flip to true to demo every branch against mock data
+// (see app/mock/responses.ts). The adapter below bridges today's API to the contract.
+const USE_MOCK = false;
 
 // Example prompts cover BOTH phases (discovery + transition), per flow State 0.
 const EXAMPLES = [
@@ -38,9 +38,46 @@ async function getResponse(message: string, history: { role: string; content: st
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message, history }),
   });
-  const data = (await res.json()) as CoachResponse & { error?: string };
-  if (!res.ok) throw new Error(data.error ?? "Request failed. Please try again.");
-  return data;
+  const data: unknown = await res.json();
+  if (!res.ok) {
+    const err = typeof data === "object" && data && "error" in data ? (data as { error?: unknown }).error : undefined;
+    throw new Error(typeof err === "string" ? err : "Request failed. Please try again.");
+  }
+  return fromApiResponse(data);
+}
+
+/**
+ * Adapt the server response to the UI contract (`CoachResponse`), treating it as untrusted data.
+ *
+ * - If the server already speaks the branch contract (has a string `branch`), pass it through —
+ *   so the full per-branch UI lights up automatically the moment Lane B ships it.
+ * - Otherwise map today's `{ answer, citedOccupations }` shape to a grounded prose answer
+ *   (branch "answer" with no structured occupation blocks). `AnswerBlock` then degrades to
+ *   prose + citation chips — the honest rendering of what the current backend returns.
+ */
+function fromApiResponse(data: unknown): CoachResponse {
+  const d = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  if (typeof d.branch === "string") {
+    return d as unknown as CoachResponse;
+  }
+  const citations: Citation[] = [];
+  const cited = Array.isArray(d.citedOccupations) ? d.citedOccupations : [];
+  for (const c of cited) {
+    if (c && typeof c === "object") {
+      const title = (c as Record<string, unknown>).title;
+      const soc = (c as Record<string, unknown>).onet_soc_code;
+      if (typeof title === "string" && typeof soc === "string") {
+        citations.push({ title, socCode: soc });
+      }
+    }
+  }
+  return {
+    branch: "answer",
+    text: typeof d.answer === "string" ? d.answer : "",
+    citations,
+    roles: citations.map((c) => c.title),
+    occupations: [],
+  };
 }
 
 export default function Chat() {
@@ -514,11 +551,19 @@ function AnswerBlock({
   response: Extract<CoachResponse, { branch: "answer" }>;
   onChip: (q: string) => void;
 }) {
+  // Degrade gracefully: when the server sends prose without structured occupation blocks
+  // (today's API, before Lane B ships the full contract), show prose + citation chips.
+  if (!response.occupations.length) {
+    return (
+      <>
+        <CoachText text={response.text} />
+        <CiteList citations={response.citations} />
+      </>
+    );
+  }
   return (
     <>
-      <div className="bubble">
-        <ReactMarkdown>{response.text}</ReactMarkdown>
-      </div>
+      <CoachText text={response.text} />
       <ul className="occupations" aria-label="Matching occupations">
         {response.occupations.map((occ) => (
           <li key={occ.socCode}>
