@@ -53,29 +53,34 @@ function readCsv(file, delimiter = ',') {
 
 const num = (v) => (v === '' || v == null ? null : Number(v));
 
-// Pivot an O*NET element file's Importance (IM) + Level (LV) rows into ONE record per
-// (occupation, element): { onet_soc_code, [nameKey]: <Element Name>, importance, level }.
-// O*NET stores IM and LV as separate rows for the same element; combining them lets a
-// transition gap analysis compare both without a second lookup. Scales other than IM/LV
-// are ignored. Missing scale stays null.
-function pivotImLv(rows, nameKey) {
+// Pivot an O*NET element file's per-scale rows into ONE record per (occupation, element).
+// O*NET stores each scale as a separate row for the same element; `scaleToField` maps the
+// Scale IDs we want onto output columns (e.g. { IM: 'importance', LV: 'level' }). Rows on
+// any other scale are ignored; a field with no row stays null. Combining scales lets a
+// gap analysis compare them without a second lookup.
+function pivotScales(rows, nameKey, scaleToField) {
+  const fields = Object.values(scaleToField);
   const byKey = new Map();
   for (const r of rows) {
-    const scale = r['Scale ID'];
-    if (scale !== 'IM' && scale !== 'LV') continue;
+    const field = scaleToField[r['Scale ID']];
+    if (!field) continue;
     const code = r['O*NET-SOC Code'];
     const name = r['Element Name'];
     const key = `${code}\u0000${name}`; // NUL separator can't appear in codes/names
     let rec = byKey.get(key);
     if (!rec) {
-      rec = { onet_soc_code: code, [nameKey]: name, importance: null, level: null };
+      rec = { onet_soc_code: code, [nameKey]: name };
+      for (const f of fields) rec[f] = null;
       byKey.set(key, rec);
     }
-    if (scale === 'IM') rec.importance = num(r['Data Value']);
-    else rec.level = num(r['Data Value']);
+    rec[field] = num(r['Data Value']);
   }
   return [...byKey.values()];
 }
+
+// Importance (IM, 1-5) + Level (LV, 0-7): the common case for skills/abilities/activities.
+const pivotImLv = (rows, nameKey) =>
+  pivotScales(rows, nameKey, { IM: 'importance', LV: 'level' });
 
 async function clearTable(table, keyCol) {
   // service-role bypasses RLS; "not null on the PK" matches every row.
@@ -157,6 +162,97 @@ const detailedWorkActivities = forKnownOccupation(
       dwaSeen.add(key);
       return true;
     })
+);
+
+// Work Context — the conditions of the work. Keep O*NET's mean per element (CX, 1-5; or
+// CT, 1-3); DROP the per-category percentage breakdowns (CXP/CTP), which are 83% of the
+// source file and only add noise. One row per (occupation, context element).
+const workContext = forKnownOccupation(
+  readCsv('work_context.txt', '\t')
+    .filter((r) => r['Scale ID'] === 'CX' || r['Scale ID'] === 'CT')
+    .map((r) => ({
+      onet_soc_code: r['O*NET-SOC Code'],
+      work_context: r['Element Name'],
+      value: num(r['Data Value']),
+      scale: r['Scale ID'], // 'CX' (1-5) or 'CT' (1-3)
+    }))
+);
+
+// Work Styles — personal qualities the work rewards. Pivot O*NET 31.0's two scales:
+// distinctiveness (DR, 0-10) and impact (WI, -3..3). One row per (occupation, style).
+const workStyles = forKnownOccupation(
+  pivotScales(readCsv('work_styles.txt', '\t'), 'work_style', {
+    DR: 'distinctiveness',
+    WI: 'impact',
+  })
+);
+
+// Education — top-3 required-education levels per occupation. O*NET's RL scale is a %
+// distribution over 12 education levels; we keep the 3 highest-% categories (rank 1 =
+// most common), labelled from Education Categories, so the coach can give the typical
+// level and realistic alternatives. 0% categories are dropped.
+const educationCat = new Map(
+  readCsv('education_categories.txt', '\t')
+    .filter((r) => r['Scale ID'] === 'RL')
+    .map((r) => [r['Category'], r['Category Description']])
+);
+const educationByOcc = new Map();
+for (const r of readCsv('education.txt', '\t')) {
+  if (r['Scale ID'] !== 'RL') continue;
+  const code = r['O*NET-SOC Code'];
+  if (!educationByOcc.has(code)) educationByOcc.set(code, []);
+  educationByOcc.get(code).push({ category: r['Category'], percent: num(r['Data Value']) });
+}
+const education = forKnownOccupation(
+  [...educationByOcc.entries()].flatMap(([code, cats]) => {
+    cats.sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0));
+    return cats
+      .slice(0, 3)
+      .filter((c) => (c.percent ?? 0) > 0 && educationCat.has(c.category))
+      .map((c, i) => ({
+        onet_soc_code: code,
+        education_level: educationCat.get(c.category),
+        percent: c.percent,
+        rank: i + 1, // 1 = most common
+      }));
+  })
+);
+
+// Training & Experience — "what it takes to get in," across three O*NET dimensions:
+// Related Work Experience (RW), On-the-Job Training (OJ), On-Site/In-Plant Training (PT).
+// Each is a % distribution; we keep the MODAL (highest-%) category per dimension.
+const TE_DIMENSIONS = {
+  RW: 'Related Work Experience',
+  OJ: 'On-the-Job Training',
+  PT: 'On-Site or In-Plant Training',
+};
+const teCat = new Map(
+  readCsv('training_and_experience_categories.txt', '\t').map((r) => [
+    `${r['Scale ID']}\u0000${r['Category']}`,
+    r['Category Description'],
+  ])
+);
+const teModal = new Map(); // key: code\0scale -> best { category, percent }
+for (const r of readCsv('training_and_experience.txt', '\t')) {
+  const scale = r['Scale ID'];
+  if (!TE_DIMENSIONS[scale]) continue;
+  const code = r['O*NET-SOC Code'];
+  const percent = num(r['Data Value']);
+  const key = `${code}\u0000${scale}`;
+  const prev = teModal.get(key);
+  if (!prev || (percent ?? 0) > (prev.percent ?? 0)) {
+    teModal.set(key, { code, scale, category: r['Category'], percent });
+  }
+}
+const trainingExperience = forKnownOccupation(
+  [...teModal.values()]
+    .map((x) => ({
+      onet_soc_code: x.code,
+      dimension: TE_DIMENSIONS[x.scale],
+      category: teCat.get(`${x.scale}\u0000${x.category}`) ?? null,
+      percent: x.percent,
+    }))
+    .filter((r) => r.category)
 );
 
 const knowledge = forKnownOccupation(
@@ -258,6 +354,10 @@ async function main() {
     'occupation_related',
     'occupation_job_titles',
     'occupation_job_zones',
+    'occupation_training_experience',
+    'occupation_education',
+    'occupation_work_styles',
+    'occupation_work_context',
     'occupation_interest_high_points',
     'occupation_interests',
     'occupation_detailed_work_activities',
@@ -283,6 +383,10 @@ async function main() {
   await insertBatched('occupation_knowledge', knowledge);
   await insertBatched('occupation_interests', interests);
   await insertBatched('occupation_interest_high_points', interestHighPoints);
+  await insertBatched('occupation_work_context', workContext);
+  await insertBatched('occupation_work_styles', workStyles);
+  await insertBatched('occupation_education', education);
+  await insertBatched('occupation_training_experience', trainingExperience);
   await insertBatched('occupation_job_zones', jobZones);
   await insertBatched('occupation_job_titles', jobTitles);
   await insertBatched('occupation_related', relatedOccupations);

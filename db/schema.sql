@@ -154,6 +154,58 @@ create table occupation_detailed_work_activities (
 );
 create index on occupation_detailed_work_activities (onet_soc_code);
 
+-- 14. Work Context (CX/CT means)
+--    The conditions of the work (e.g. "Face-to-Face Discussions" 4.94/5). We keep O*NET's
+--    mean per element — CX (1-5) or CT (1-3) — and intentionally DROP the per-category
+--    percentage breakdowns (CXP/CTP), which are 83% of the source and add only noise.
+create table occupation_work_context (
+  id            bigint generated always as identity primary key,
+  onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
+  work_context  text not null,
+  value         numeric(4,2),
+  scale         text not null   -- 'CX' (1-5 mean) or 'CT' (1-3 mean)
+);
+create index on occupation_work_context (onet_soc_code);
+
+-- 15. Work Styles (Distinctiveness + Impact)
+--    Personal qualities the work rewards. O*NET 31.0 rates each on two scales:
+--    distinctiveness (DR, 0-10: how characteristic of this job) and impact (WI, -3..3:
+--    how much it drives performance). Only 21 styles, so we keep both, pivoted together.
+create table occupation_work_styles (
+  id              bigint generated always as identity primary key,
+  onet_soc_code   text not null references occupations(onet_soc_code) on delete cascade,
+  work_style      text not null,
+  distinctiveness numeric(4,2),  -- DR, 0-10
+  impact          numeric(4,2)   -- WI, -3..3
+);
+create index on occupation_work_styles (onet_soc_code);
+
+-- 16. Education (top required-education levels)
+--    O*NET gives a % distribution over 12 education levels; we keep the top 3 per
+--    occupation (rank 1 = most common) so the coach can state the typical level and the
+--    realistic alternatives (e.g. "usually a Bachelor's; some a certificate or associate's").
+create table occupation_education (
+  id              bigint generated always as identity primary key,
+  onet_soc_code   text not null references occupations(onet_soc_code) on delete cascade,
+  education_level text not null,
+  percent         numeric(5,2),
+  rank            smallint        -- 1 = most common required level
+);
+create index on occupation_education (onet_soc_code);
+
+-- 17. Training & Experience (modal per dimension)
+--    "What it takes to get in," across three O*NET dimensions: Related Work Experience,
+--    On-the-Job Training, On-Site or In-Plant Training. Each is a % distribution; we keep
+--    the modal (most common) category per dimension with its label and percent.
+create table occupation_training_experience (
+  id            bigint generated always as identity primary key,
+  onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
+  dimension     text not null,   -- the O*NET ETE dimension
+  category      text not null,   -- the modal category label (e.g. "Over 1 year, up to 2 years")
+  percent       numeric(5,2)
+);
+create index on occupation_training_experience (onet_soc_code);
+
 -- Row-Level Security: these are read-only reference tables, read ONLY by our server.
 -- RLS on + no policies = the public/anon key cannot read or write; the server uses the
 -- service-role key (server-side only, like the OpenRouter key) to load and query.
@@ -166,6 +218,10 @@ alter table occupation_interest_high_points enable row level security;
 alter table occupation_abilities enable row level security;
 alter table occupation_work_activities enable row level security;
 alter table occupation_detailed_work_activities enable row level security;
+alter table occupation_work_context enable row level security;
+alter table occupation_work_styles enable row level security;
+alter table occupation_education enable row level security;
+alter table occupation_training_experience enable row level security;
 alter table occupation_job_zones enable row level security;
 alter table occupation_job_titles enable row level security;
 alter table occupation_related   enable row level security;
