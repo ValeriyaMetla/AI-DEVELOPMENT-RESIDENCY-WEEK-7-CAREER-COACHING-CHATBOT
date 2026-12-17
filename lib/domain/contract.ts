@@ -161,7 +161,7 @@ export type CoachResponse =
       target: OccRef;
       transfers: TransferItem[];
       gaps: GapItem[];
-      preparation: Preparation;
+      preparation?: Preparation; // omitted → UI hides the prep block
       stepFlag?: string; //     honest flag for a large Job-Zone jump
     })
   | (Envelope & { branch: "related"; anchor: OccRef; relatedRoles: RelatedRole[] })
