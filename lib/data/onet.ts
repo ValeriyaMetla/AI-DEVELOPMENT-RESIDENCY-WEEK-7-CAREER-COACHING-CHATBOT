@@ -50,6 +50,29 @@ export type OccupationProfile = OccupationMatch & {
   jobZone: JobZone | null;
 };
 
+// One rated O*NET attribute (a skill, ability, or work activity) with both scales. `label`
+// is the attribute's name; the KIND (skill vs ability vs work activity) is implied by which
+// list it sits in, so the shape is uniform across all three. Importance (1–5) is how much
+// the job needs it; level (0–7) how much of it the job needs — together they drive the
+// level-aware transfer/gap comparison, which lives in the domain layer (ADR-0012).
+export type TransitionAttr = {
+  label: string;
+  importance: number | null;
+  level: number | null;
+};
+
+// Attribute data for a transition comparison: the FULL rated set per occupation (not a
+// top-N), so a requirement at the long tail of the target's list is still visible to the
+// set-comparison scorer. Preparation (job zone / ETE) stays in getOccupationProfile; this
+// carries attributes only, for both the source and target occupation of a transition.
+export type TransitionProfile = {
+  onet_soc_code: string;
+  title: string;
+  skills: TransitionAttr[];
+  abilities: TransitionAttr[];
+  workActivities: TransitionAttr[];
+};
+
 // Escape the LIKE wildcards (% _ \) in user input so they are matched literally.
 function likeContains(term: string): string {
   const escaped = term.replace(/[\\%_]/g, (c) => `\\${c}`);
@@ -357,6 +380,74 @@ export async function getOccupationProfile(
 }
 
 /**
+ * 2b. Transition attribute profile for one occupation — the FULL rated set of skills,
+ *     abilities, and work activities, each with Importance (1–5) and Level (0–7). Unlike
+ *     getOccupationProfile (top-8, for discovery), this returns EVERY attribute, because the
+ *     domain-layer transfer/gap scorer (ADR-0012) is a set comparison: a requirement ranked
+ *     far down the target's list is still a real gap, so capping would hide it. Each list is
+ *     only ~35–52 rows, so returning all of it for a 2-occupation call is cheap. Returns null
+ *     if the code isn't an occupation we loaded. Preparation (job zone / ETE) is not here —
+ *     callers get that from getOccupationProfile for the target.
+ */
+export async function getTransitionProfile(
+  code: string,
+): Promise<TransitionProfile | null> {
+  const supabase = getSupabase();
+
+  const occ = await supabase
+    .from("occupations")
+    .select("onet_soc_code, title")
+    .eq("onet_soc_code", code)
+    .maybeSingle();
+  if (occ.error) throw new Error(`getTransitionProfile(occupation): ${occ.error.message}`);
+  if (!occ.data) return null;
+
+  // All three tables carry Importance (IM) + Level (LV); order by importance so the most
+  // defining attributes lead, nulls last. No `.limit()` — the full set is the point.
+  const [skills, abilities, workActivities] = await Promise.all([
+    supabase
+      .from("occupation_skills")
+      .select("skill, importance, level")
+      .eq("onet_soc_code", code)
+      .order("importance", { ascending: false, nullsFirst: false }),
+    supabase
+      .from("occupation_abilities")
+      .select("ability, importance, level")
+      .eq("onet_soc_code", code)
+      .order("importance", { ascending: false, nullsFirst: false }),
+    supabase
+      .from("occupation_work_activities")
+      .select("work_activity, importance, level")
+      .eq("onet_soc_code", code)
+      .order("importance", { ascending: false, nullsFirst: false }),
+  ]);
+
+  for (const r of [skills, abilities, workActivities]) {
+    if (r.error) throw new Error(`getTransitionProfile(detail): ${r.error.message}`);
+  }
+
+  return {
+    onet_soc_code: occ.data.onet_soc_code,
+    title: occ.data.title,
+    skills: (skills.data ?? []).map((s) => ({
+      label: s.skill,
+      importance: s.importance,
+      level: s.level,
+    })),
+    abilities: (abilities.data ?? []).map((a) => ({
+      label: a.ability,
+      importance: a.importance,
+      level: a.level,
+    })),
+    workActivities: (workActivities.data ?? []).map((w) => ({
+      label: w.work_activity,
+      importance: w.importance,
+      level: w.level,
+    })),
+  };
+}
+
+/**
  * 3. Occupations ranked by a RIASEC interest (OI score) — powers questions like
  *    "careers for someone who likes working outdoors" (→ Realistic). The service
  *    layer maps the user's words to one of the six RIASEC_TYPES before calling.
@@ -380,6 +471,41 @@ export async function matchByInterest(
 
   const rows = (data ?? []) as Array<{
     score: number | null;
+    occupations: OccupationMatch | OccupationMatch[] | null;
+  }>;
+  const out: OccupationMatch[] = [];
+  for (const r of rows) {
+    const occ = Array.isArray(r.occupations) ? r.occupations[0] : r.occupations;
+    if (occ) out.push(occ);
+  }
+  return out;
+}
+
+/**
+ * 3b. Occupations whose RIASEC interest high-points include a given type — a crisper "find a
+ *     career that fits me" than matchByInterest's continuous OI score. Ordered by rank
+ *     (1 = First high-point), so occupations for which this interest is most defining come
+ *     first. The service layer maps the user's words to one of the six RIASEC_TYPES first.
+ */
+export async function matchByInterestHighPoint(
+  riasecType: RiasecType,
+  limit = 5,
+): Promise<OccupationMatch[]> {
+  if (!RIASEC_TYPES.includes(riasecType)) {
+    throw new Error(`Unknown RIASEC type: ${riasecType}`);
+  }
+  const supabase = getSupabase();
+
+  const { data, error } = await supabase
+    .from("occupation_interest_high_points")
+    .select("rank, occupations(onet_soc_code, title, description)")
+    .eq("riasec_type", riasecType)
+    .order("rank", { ascending: true })
+    .limit(limit);
+  if (error) throw new Error(`matchByInterestHighPoint: ${error.message}`);
+
+  const rows = (data ?? []) as Array<{
+    rank: number | null;
     occupations: OccupationMatch | OccupationMatch[] | null;
   }>;
   const out: OccupationMatch[] = [];
