@@ -48,18 +48,28 @@ behaviour we expect, run as a regression gate on every change (`ai-evaluation`).
 node evals/run.mjs                      # mock responses, code checks only — green
 node evals/run.mjs --judge              # also run the LLM-judge (needs OPENROUTER_API_KEY)
 node evals/run.mjs --responses <file>   # grade a different captured response set
-node evals/run.mjs --live               # the real bot — not wired yet (throws)
+node evals/run.mjs --live               # grade the real /api/chat (needs the app running)
 node evals/validate-judge.mjs           # judge vs human labels (needs labels + key)
 ```
 
-Two pieces wait on **Lanes A + B**: the `--live` responder (point it at `POST /api/chat` once the
-bot answers) and a real captured baseline to replace the mock fixture. The judge is **built** but
-must be **validated** against human labels before its E1/E3/E7 scores are allowed to gate — until
-then they print but never fail the build.
+**Reconciled to Lane B (2026-12-17).** The eval set, graders, and mock now match Lane B's merged
+nine-branch contract (`lib/domain/contract.ts`): `transition` / `related` / `guardrail` are their
+own branches, the guardrail cases are retagged, teacher→UX is `transition`, and `tone:"sensitive"`
+is an orthogonal modifier (checked under E7, not a branch). `expected_branch` may be an array when
+an input is legitimately routable more than one way.
+
+**Live run.** `--live` POSTs each case (`{message, history}`) to the app and grades the real
+envelope. It needs the app **running with keys** (`OPENROUTER_API_KEY` + Supabase) — a Vercel
+deploy (`EVAL_TARGET_URL=https://…`) or a keyed local `npm run dev` (default
+`http://localhost:3000`). It paces requests to stay under the 15-req/min rate limit (~90s for the
+set); set `EVAL_PACE_MS=0` against a build with the limiter relaxed. The judge is **built** but must
+be **validated** against human labels before its E1/E3/E7 scores gate — until then they print but
+never fail the build.
 
 ## What's coming (build-plan Lane D)
 
-- **Wire `--live`** to the real bot and replace the mock fixture with a captured baseline.
+- **Run `--live`** against a keyed environment (deploy or keyed local) and save the output as the
+  baseline that replaces the mock fixture.
 - **Validate the judge:** capture real outputs, fill `human-labels.json`, run `validate-judge.mjs`,
   and flip `JUDGE_VALIDATED` if κ is good.
 - **D3 — verify pass:** final hands-on check in the browser preview before deploy.
