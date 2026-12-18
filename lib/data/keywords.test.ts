@@ -1,0 +1,45 @@
+// Regression guard for the tokenizer. Uses only Node's built-in test runner + assert (no
+// external deps), so it type-checks under the repo's tsconfig today and runs under any
+// TS-aware runner (vitest, or `node --import tsx --test lib/data/keywords.test.ts`). The repo
+// has no test runner wired into CI yet — adding one is a separate CI/testing task; until then
+// these assertions document the invariants and keep the acronym handling from silently
+// regressing (the <3-char filter dropping UX/HR/QA was the original recall bug).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { keywords, acronymSearchTerms, SHORT_KEYWORDS, KEYWORD_ALIASES } from "./keywords";
+
+test("keeps real job-domain acronyms the <3-char filter used to drop", () => {
+  for (const acr of ["ux", "hr", "qa"]) {
+    assert.ok(
+      keywords(`a role in ${acr}`).includes(acr),
+      `"${acr}" must survive tokenization`,
+    );
+  }
+});
+
+test('"I\'m a teacher looking at UX" keeps teacher AND ux', () => {
+  assert.deepEqual(keywords("I'm a teacher looking at UX"), ["teacher", "looking", "ux"]);
+});
+
+test("still drops filler and non-acronym short tokens", () => {
+  const ks = keywords("I want to be in HR");
+  assert.ok(ks.includes("hr"));
+  for (const drop of ["i", "to", "be", "in", "want"]) {
+    assert.ok(!ks.includes(drop), `"${drop}" should be dropped`);
+  }
+});
+
+test("de-dupes and lowercases", () => {
+  assert.deepEqual(keywords("Nurse NURSE nurse"), ["nurse"]);
+});
+
+test("acronym search expands to the O*NET phrase, alias first, then bare acronym", () => {
+  assert.deepEqual(acronymSearchTerms(["teacher", "ux"]), ["user experience", "ux"]);
+  assert.deepEqual(acronymSearchTerms(["designer"]), []);
+});
+
+test("every short keyword has an alias phrase", () => {
+  for (const acr of SHORT_KEYWORDS) {
+    assert.ok(KEYWORD_ALIASES[acr]?.length, `${acr} needs an alias phrase`);
+  }
+});

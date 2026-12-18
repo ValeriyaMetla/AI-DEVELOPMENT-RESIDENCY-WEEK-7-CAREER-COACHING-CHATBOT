@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabase } from "./supabase";
+import { keywords, acronymSearchTerms, SHORT_KEYWORDS } from "./keywords";
 
 /**
  * O*NET retrieval functions — the data layer.
@@ -88,27 +89,6 @@ function exactnessRank(title: string, term: string): number {
   if (t === q) return 0;
   if (t.startsWith(q)) return 1;
   return 2;
-}
-
-// Common filler words dropped from keyword splitting, so "I want to work in tech" searches
-// on "tech", not on "want"/"work". Kept short on purpose — real occupation terms stay.
-const STOPWORDS = new Set([
-  "the", "a", "an", "and", "or", "of", "to", "in", "for", "with", "on", "at", "as",
-  "is", "are", "be", "my", "i", "want", "work", "working", "job", "jobs", "career",
-  "careers", "like", "into", "something", "someone", "who", "that",
-]);
-
-// Split free text into distinct search keywords (lowercased, filler + short words removed),
-// so a multi-word query can match on its parts. Treats input strictly as data.
-function keywords(query: string): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const w of query.toLowerCase().split(/[^a-z0-9]+/)) {
-    if (w.length < 3 || STOPWORDS.has(w) || seen.has(w)) continue;
-    seen.add(w);
-    out.push(w);
-  }
-  return out;
 }
 
 // Character-trigram Jaccard similarity (0..1) for app-side fuzzy matching — catches typos
@@ -235,6 +215,17 @@ export async function findOccupations(
     }
   };
 
+  // Tier 0 — a bare domain acronym (e.g. "UX", "HR") carries no useful title/description
+  // SUBSTRING signal ("%ux%" matches "flux"/"auxiliary"), so resolve it through the alt-title
+  // crosswalk and its O*NET-phrase alias first, ahead of the generic substring tiers.
+  if (SHORT_KEYWORDS.has(term.toLowerCase())) {
+    for (const w of acronymSearchTerms([term.toLowerCase()])) {
+      if (results.length >= limit) break;
+      add(await matchAltTitles(supabase, w, limit));
+    }
+    if (results.length >= limit) return results;
+  }
+
   // Tier 1 — full-phrase title match (strongest).
   const byTitle = await supabase
     .from("occupations")
@@ -259,10 +250,21 @@ export async function findOccupations(
   add(await matchAltTitles(supabase, term, limit));
   if (results.length >= limit) return results;
 
-  // Tier 4 — keyword split: only for multi-word queries, match each word against titles
-  // and alternate titles. Each word is independently escaped and the queries are bounded.
+  // Tier 4 — keyword split. Runs when the query has more than one keyword, or when stripping
+  // filler left a single keyword different from the raw term (so "HR jobs" still searches "HR").
+  // First search the high-signal domain acronyms (UX, HR, QA…) and their O*NET-phrase aliases
+  // via the alt-title crosswalk, so a specific signal like "UX" leads and isn't crowded out by
+  // a common word like "teacher". Then match each keyword against titles and alternate titles.
+  // Every term is independently escaped and the queries are bounded.
   const words = keywords(term);
-  if (words.length > 1) {
+  const runKeywordTier =
+    words.length > 1 ||
+    (words.length === 1 && words[0] !== term.trim().toLowerCase());
+  if (runKeywordTier) {
+    for (const w of acronymSearchTerms(words)) {
+      if (results.length >= limit) break;
+      add(await matchAltTitles(supabase, w, limit));
+    }
     for (const w of words) {
       if (results.length >= limit) break;
       const byKwTitle = await supabase
