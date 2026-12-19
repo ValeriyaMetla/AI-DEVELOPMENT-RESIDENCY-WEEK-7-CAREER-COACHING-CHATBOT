@@ -281,7 +281,7 @@ function renderBranch(response: CoachResponse, { onChip, focusInput }: RenderPro
           <CoachText text={response.text} />
           <ChipRow chips={response.options} onChip={onChip} label="Which did you mean?" />
           <button type="button" className="chip coach-action escape" onClick={focusInput}>
-            Something else — let me type it
+            Something else, let me type it
           </button>
         </>
       );
@@ -382,7 +382,7 @@ function ChipRow({
 function EmpathyNote() {
   return (
     <p className="empathy" role="note">
-      I hear you — let&apos;s take one practical step together.
+      I hear you. Let&apos;s take one practical step together.
     </p>
   );
 }
