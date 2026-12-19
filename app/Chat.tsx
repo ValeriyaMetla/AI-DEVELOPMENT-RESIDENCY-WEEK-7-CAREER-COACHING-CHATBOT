@@ -25,7 +25,8 @@ const EXAMPLES = [
   "I'm a teacher looking at UX",
 ];
 
-const DISCLOSURE = "AI assistant · grounded in U.S. DOL O*NET data · not a human counselor";
+const DISCLOSURE =
+  "An AI coach that works from real U.S. labor data. It won't guess at pay, and it'll tell you when something isn't in the data.";
 
 async function getResponse(message: string, history: { role: string; content: string }[]): Promise<CoachResponse> {
   if (USE_MOCK) {
@@ -185,7 +186,7 @@ export default function Chat() {
           ref={inputRef}
           className="input"
           rows={1}
-          placeholder="Tell me what you're good at or drawn to, or name a role you're eyeing…"
+          placeholder="Tell me what you're good at, or name a role you're after"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={onKeyDown}
@@ -207,14 +208,32 @@ export default function Chat() {
 function Landing({ onPick }: { onPick: (q: string) => void }) {
   return (
     <div className="empty">
-      {/* One-time opening note: frames the two things she can do + repeats the disclosure once. */}
-      <p>
-        I'm a career coach grounded only in U.S. Department of Labor <strong>O*NET</strong> data —
-        not a human counselor. Tell me <strong>what you're good at or drawn to</strong> and I'll
-        suggest real careers, or <strong>name a role you're eyeing</strong> and I'll show what the
-        move takes. I don't cover pay, and I'll say so when something isn't in the data.
-      </p>
-      <p className="empty-label">Try one:</p>
+      {/* The two ways in — presentational framing; the chips and the input below are the entry points. */}
+      <div className="paths">
+        <div className="path">
+          <div className="path-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3-3" />
+            </svg>
+          </div>
+          <p className="path-title">Describe yourself</p>
+          <p className="path-sub">
+            Tell me what you&apos;re good at or drawn to, and I&apos;ll find careers that fit.
+          </p>
+        </div>
+        <div className="path">
+          <div className="path-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12h14" />
+              <path d="m13 6 6 6-6 6" />
+            </svg>
+          </div>
+          <p className="path-title">Name a role</p>
+          <p className="path-sub">Have one in mind? See what the move would take.</p>
+        </div>
+      </div>
+      <p className="empty-label">Try one</p>
       <ul className="examples">
         {EXAMPLES.map((ex) => (
           <li key={ex}>
