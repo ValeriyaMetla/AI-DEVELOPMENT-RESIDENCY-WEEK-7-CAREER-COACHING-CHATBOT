@@ -209,6 +209,7 @@ h3 {
 
 .occ-why-label {
   font-weight: 600;
+  color: var(--accent);
 }
 
 .occ-detail {
@@ -224,6 +225,28 @@ h3 {
   min-height: 44px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+
+.occ-detail summary::-webkit-details-marker {
+  display: none;
+}
+
+.occ-detail summary::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+  margin-left: 0.5rem;
+  flex-shrink: 0;
+}
+
+.occ-detail[open] summary::after {
+  transform: rotate(-135deg);
 }
 
 .occ-detail p {
@@ -275,6 +298,8 @@ h3 {
 .next-step {
   width: auto;
   font-size: 0.88rem;
+  border-radius: 999px;
+  padding: 0.5rem 0.95rem;
 }
 
 /* --- coaching states (disambiguate / out-of-scope / limitation / guardrail) - */
@@ -288,6 +313,13 @@ h3 {
 
 .coach-action {
   width: auto;
+  border-radius: 999px;
+  padding: 0.5rem 0.95rem;
+}
+
+.next-step:hover,
+.coach-action:hover {
+  background: var(--accent-tint);
 }
 
 .coach-action.escape {
@@ -538,6 +570,28 @@ h3 {
   min-height: 44px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+
+.cite-collapse > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cite-collapse > summary::after {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+  margin-left: 0.5rem;
+  flex-shrink: 0;
+}
+
+.cite-collapse[open] > summary::after {
+  transform: rotate(-135deg);
 }
 
 .cite-collapse .cite-list {
