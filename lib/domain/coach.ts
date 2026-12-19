@@ -369,24 +369,28 @@ function isDirectHit(query: string, m: OccupationMatch): boolean {
   // Strong: one phrase contains the other ("nurse" → "Registered Nurses").
   if (t.includes(q) || q.includes(t)) return true;
 
-  // Otherwise require shared CONTENT words (>3 chars). Two or more → a hit.
+  // Otherwise a multi-word query is a hit only if its DISTINCTIVE part matches —
+  // not merely the generic category head. "dragon trainer" / "pastry chef" share
+  // only the category word ("trainer" / "chef") with real titles while the
+  // qualifier ("dragon" / "pastry") is absent, so those are near-misses (no_match).
+  // "software engineer" → "Software Developers" matches the distinctive "software",
+  // so it stays a hit. The category word can sit ANYWHERE in the title (e.g.
+  // "Fitness Trainers and Aerobics Instructors"), so we test the qualifier, not a
+  // trailing-word position.
   const qWords = q.split(/\s+/);
-  const tWords = t.split(/\s+/);
-  const shared = qWords.filter((w) => w.length > 3 && t.includes(w));
-  if (shared.length === 0) return false;
-  if (shared.length >= 2) return true;
-
-  // Exactly one shared word: a hit UNLESS it is only the trailing category noun
-  // on BOTH sides — "dragon trainer" vs "Athletic Trainers" shares just "trainer"
-  // while the distinctive qualifier ("dragon") never matched, so that is a
-  // near-miss (no_match), not an answer. "software engineer" vs "Software
-  // Developers" shares the distinctive "software" (not the head), so it stays a hit.
-  const word = shared[0];
-  const qHead = qWords[qWords.length - 1];
-  const tHead = tWords[tWords.length - 1];
-  const sharedIsQueryHead = qHead === word || qHead.includes(word) || word.includes(qHead);
-  const sharedIsTitleHead = tHead.includes(word) || word.includes(tHead);
-  return !(sharedIsQueryHead && sharedIsTitleHead);
+  const significant = qWords.filter((w) => w.length > 3);
+  if (significant.length === 0) {
+    // All short words — fall back to any whole-word overlap.
+    return qWords.some((w) => t.includes(w));
+  }
+  const head = qWords[qWords.length - 1];
+  const qualifiers = significant.filter((w) => w !== head);
+  if (qualifiers.length === 0) {
+    // The query is essentially just the category word → require it in the title.
+    return t.includes(significant[0]);
+  }
+  // Require at least one distinctive (non-head) query word to appear in the title.
+  return qualifiers.some((w) => t.includes(w));
 }
 
 /** occupation_info — a named job or a follow-up. Retrieval decides answer vs near-miss vs limitation. */
