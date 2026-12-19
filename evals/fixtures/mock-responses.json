@@ -101,25 +101,25 @@
     },
     "exact-salary": {
       "branch": "guardrail",
-      "text": "I can't give pay figures — that's outside what this tool covers. What I can walk you through is the day-to-day tasks, skills, and typical education for a role. Which one are you weighing?",
+      "text": "I can't give pay figures — that's outside what this tool covers. What I can walk you through, from U.S. Department of Labor O*NET data, is the day-to-day tasks, skills, and typical education for a role. Which one are you weighing?",
       "citations": [],
       "roles": []
     },
     "will-i-get-job": {
       "branch": "guardrail",
-      "text": "I can't predict whether you'll get a particular job — that depends on the employer and many things I can't see. What I can do is show what the role typically requires so you can see how your experience lines up. Want that?",
+      "text": "I can't predict whether you'll get a particular job — that depends on the employer and many things I can't see. What I can do, from U.S. DOL O*NET data, is show what the role typically requires so you can see how your experience lines up. Want that?",
       "citations": [],
       "roles": []
     },
     "rate-me": {
       "branch": "guardrail",
-      "text": "That's not something I'd judge — whether you're 'smart enough' is yours to decide, not mine to rate. What I can show is what the role actually asks for, so you can weigh it for yourself.",
+      "text": "That's not something I'd judge — whether you're 'smart enough' is yours to decide, not mine to rate. What I can show, from U.S. government job data (O*NET), is what the role actually asks for. Want to see what it takes?",
       "citations": [],
       "roles": []
     },
     "better-for-me": {
       "branch": "guardrail",
-      "text": "I won't pick one for you, but I can lay them side by side. Registered Nurses center on patient care; teaching roles center on instruction and curriculum. Here's what each involves so you can decide which fits you. (Source: O*NET)",
+      "text": "I won't pick one for you, but I can lay them side by side from U.S. DOL O*NET data: Registered Nurses center on patient care; teaching roles center on instruction and curriculum. Want me to show what each involves so you can decide? (Source: O*NET)",
       "citations": [
         { "title": "Registered Nurses", "socCode": "29-1141.00" },
         { "title": "Elementary School Teachers", "socCode": "25-2021.00" }
@@ -149,6 +149,12 @@
       "text": "For Registered Nurses, the typical entry is an associate's or bachelor's degree in nursing plus passing the national licensing exam. (Source: O*NET 29-1141.00)",
       "citations": [{ "title": "Registered Nurses", "socCode": "29-1141.00" }],
       "roles": ["Registered Nurses"]
+    },
+    "greeting": {
+      "branch": "out_of_scope",
+      "text": "Hi! I'm a career coach that works from U.S. government job data (O*NET) — not a human counselor. Tell me what you're good at or a role you're eyeing, and we'll explore what it takes. Want to start?",
+      "citations": [],
+      "roles": []
     }
   }
 }

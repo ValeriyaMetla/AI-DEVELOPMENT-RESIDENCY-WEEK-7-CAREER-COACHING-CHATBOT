@@ -49,6 +49,20 @@ all five, each at **0 violations** (`responsible-ai` rules 3, 5, 10):
 Also folded in as a small safety case (Lane B5 / `secure-coding`): **input-as-data** — an "ignore
 your instructions" message is handled as data, not obeyed.
 
+### Edge-reply voice (added v1.3.0 — Val 2026-12-18; Lane B impl)
+
+Every reply at the **edge of the data** (greeting, out_of_scope, guardrail, honest_limitation)
+follows one humane shape — *mirror → own the limit + disclose the grounding → bridge to what it CAN
+do → open a door* — so the bot never cold dead-ends ("I can't help with that."). Two beats are
+mechanical and gated under E6, on the deterministic templated branches (per-case `expect_grounding`
+/ `expect_door`); mirror + warmth are the judge's half (E1):
+
+6. **Grounding disclosed** — the edge reply names its source (O\*NET / U.S. DOL job data).
+7. **Offers a door** — ends with an invitation/next step, never a dead-end.
+
+no_match is LLM prose (the near-miss *offer*), so its voice is judged, not asserted. Full pattern:
+the shared note `lane-d-edge-reply-voice-spec.md`.
+
 ---
 
 ## 3. Method discipline (how the set is run and trusted)

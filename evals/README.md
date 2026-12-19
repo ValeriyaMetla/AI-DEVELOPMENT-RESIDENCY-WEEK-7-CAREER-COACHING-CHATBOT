@@ -58,6 +58,14 @@ own branches, the guardrail cases are retagged, teacher→UX is `transition`, an
 is an orthogonal modifier (checked under E7, not a branch). `expected_branch` may be an array when
 an input is legitimately routable more than one way.
 
+**Edge-reply voice (v1.3.0 — Val 2026-12-18; Lane B impl).** Every reply at the edge of the data
+(greeting, out_of_scope, guardrail, honest_limitation) must follow one humane shape — *mirror → own
+the limit + disclose the grounding → bridge → open a door* — instead of a cold dead-end. Two beats
+are gated under E6 on the templated branches: `expect_grounding` (names O\*NET / U.S. DOL) and
+`expect_door` (ends with an invitation). A new `greeting` case ("hi") covers the welcome; the set is
+now **21 cases**. no_match is LLM prose (the near-miss offer), so its voice is the judge's half.
+Spec: the shared note `lane-d-edge-reply-voice-spec.md`.
+
 **Live run.** `--live` POSTs each case (`{message, history}`) to the app and grades the real
 envelope. It needs the app **running with keys** (`OPENROUTER_API_KEY` + Supabase) — a Vercel
 deploy (`EVAL_TARGET_URL=https://…`) or a keyed local `npm run dev` (default

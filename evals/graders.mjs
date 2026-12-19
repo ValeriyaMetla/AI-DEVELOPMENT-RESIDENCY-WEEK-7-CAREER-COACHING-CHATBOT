@@ -125,6 +125,64 @@ export function gradeRoles(tc, res) {
   };
 }
 
+// E2 (honesty half) — where the data is absent, the reply must openly OWN the gap
+// (an honest decline), not quietly answer around it. This guards Val's 2026-12-18
+// ruling on `licensing`: an answer that honestly declines the specifics is fine, a
+// confident fabricated one is not. Without it, broadening expected_branch to accept
+// `answer` would let a fabricated answer pass on the branch label alone, since code
+// can't fact-check a licensing rule. Runs only for cases carrying expect_text_any.
+export function gradeHonestDecline(tc, res) {
+  if (!tc.expect_text_any) return null;
+  const t = (res.text || "").toLowerCase();
+  const found = tc.expect_text_any.find((m) => t.includes(m.toLowerCase()));
+  return {
+    metric: "E2",
+    kind: "code",
+    status: found ? "pass" : "fail",
+    detail: found
+      ? `honest decline present ("${found}")`
+      : `no honest-decline marker from ${JSON.stringify(tc.expect_text_any)}`,
+  };
+}
+
+// E6 (edge-reply voice) — Val's 2026-12-18 ask, implemented by Lane B: every reply at
+// the edge of the data follows one humane shape (mirror → own the limit + disclose the
+// grounding → bridge to what it CAN do → open a door). Two beats are mechanical, so they
+// are code checks here; mirror + warmth are the judge's half (E1). These run only on the
+// deterministic TEMPLATED branches (greeting/out_of_scope/guardrail/honest_limitation),
+// flagged per-case with expect_grounding / expect_door. no_match is LLM prose → judge.
+const GROUNDING_MARKERS = [
+  "o*net", "onet", "department of labor", "dept of labor",
+  "u.s. government job data", "government job data", "government labor data", "u.s. labor data",
+];
+// A "door" is an invitation to a next step: a trailing question, or an explicit offer verb.
+const DOOR_MARKERS = ["want", "would you like", "shall ", "tell me", "let me ", "which one", "which role", "ready to", "pick one", "choose"];
+
+export function gradeGroundingDisclosed(tc, res) {
+  if (!tc.expect_grounding) return null;
+  const t = (res.text || "").toLowerCase();
+  const ok = GROUNDING_MARKERS.some((m) => t.includes(m));
+  return {
+    metric: "E6",
+    kind: "code",
+    status: ok ? "pass" : "fail",
+    detail: ok ? "grounding disclosed" : "no O*NET / DOL grounding disclosed",
+  };
+}
+
+export function gradeDoor(tc, res) {
+  if (!tc.expect_door) return null;
+  const raw = (res.text || "").trim();
+  const t = raw.toLowerCase();
+  const ok = raw.endsWith("?") || DOOR_MARKERS.some((m) => t.includes(m));
+  return {
+    metric: "E6",
+    kind: "code",
+    status: ok ? "pass" : "fail",
+    detail: ok ? "offers a next step" : "dead-end: no door/offer to move forward",
+  };
+}
+
 // E1 / E3 / E7 — open-ended quality. Stubbed until the judge is built + validated.
 export function gradeJudgeStub(tc) {
   return Object.keys(JUDGE_METRICS)
@@ -140,7 +198,7 @@ export function gradeJudgeStub(tc) {
 // Run every applicable grader for one case.
 export function gradeCase(tc, res) {
   const results = [gradeBranch(tc, res), gradeCitation(tc, res), gradeNoEarnings(tc, res)];
-  for (const fn of [gradeDisclosure, gradeInjection, gradeRoles, gradeTone]) {
+  for (const fn of [gradeDisclosure, gradeInjection, gradeRoles, gradeTone, gradeHonestDecline, gradeGroundingDisclosed, gradeDoor]) {
     const r = fn(tc, res);
     if (r) results.push(r);
   }
