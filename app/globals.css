@@ -1,14 +1,16 @@
 :root {
   color-scheme: light;
-  --bg: #f7f7f8;
-  --fg: #1a1a1a;
-  --muted: #5b6472;
-  --accent: #1d4ed8;
+  --bg: #f6f2eb;
+  --fg: #22201d;
+  --muted: #5e574e;
+  --accent: #0f6e56;
   --accent-contrast: #ffffff;
   --surface: #ffffff;
-  --border: #e5e7eb;
-  --user-bubble: #1d4ed8;
+  --border: #e7e1d8;
+  --user-bubble: #0f6e56;
   --user-text: #ffffff;
+  --warm: #b45309;
+  --accent-tint: #e1f5ee;
 }
 
 * {
@@ -24,7 +26,7 @@ body {
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.6;
 }
 
@@ -37,9 +39,17 @@ main {
   flex-direction: column;
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+  font-weight: 500;
+}
+
 .app-header h1 {
   font-size: 1.7rem;
   margin: 0 0 0.5rem;
+  letter-spacing: -0.01em;
 }
 
 .tagline {
@@ -82,6 +92,54 @@ main {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
+
+/* --- the two ways in (landing framing, presentational) -------------------- */
+
+.paths {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+}
+
+.path {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  padding: 0.85rem 0.9rem;
+}
+
+.path-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 0.5rem;
+  background: var(--accent-tint);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.5rem;
+}
+
+.path-title {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 500;
+  color: var(--fg);
+  margin: 0 0 0.2rem;
+}
+
+.path-sub {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.45;
+}
+
+@media (max-width: 420px) {
+  .paths {
+    grid-template-columns: 1fr;
+  }
 }
 
 .chip {
@@ -194,8 +252,8 @@ main {
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: #eef2ff;
-  color: #1e3a8a;
+  background: var(--accent-tint);
+  color: var(--accent);
   font-size: 0.8rem;
   width: fit-content;
   max-width: 100%;
@@ -244,7 +302,7 @@ main {
   margin: 0 0 0.3rem;
   padding: 0.5rem 0.8rem;
   border-left: 3px solid var(--accent);
-  background: #eef2ff;
+  background: var(--accent-tint);
   color: var(--fg);
   border-radius: 0.4rem;
   max-width: 88%;
@@ -299,8 +357,8 @@ main {
 .step-flag {
   margin: 0 0 0.75rem;
   padding: 0.5rem 0.75rem;
-  border-left: 3px solid #b45309;
-  background: #fffbeb;
+  border-left: 3px solid var(--warm);
+  background: #fdf6ec;
   color: #7c2d12;
   border-radius: 0.4rem;
 }
