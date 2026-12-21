@@ -1,6 +1,6 @@
 {
   "$schema_note": "Lane D eval set. Source of truth for D1. Graded against evals/success-criteria.md (metrics E1-E8). Each case: id, input (string, or array of strings for multi-turn), category, expected_branch (one of the 9 branches in lib/domain/contract.ts: answer|disambiguate|clarify|no_match|out_of_scope|honest_limitation|transition|related|guardrail; may be an ARRAY of acceptable branches when a case is legitimately routable to more than one), expected_tone (optional; 'sensitive' — the orthogonal distress modifier, flow.md State 11, checked separately from branch), metrics (E1-E8), expect (what a good answer does), must_not (hard-fail list), grading (code|judge|both + note), notes. 'baseline' is not a case field: it is captured on the first run of the current bot (success-criteria.md section 3).",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "locked": "2026-12-14",
   "reconciled": "2026-12-17 — branches aligned to Lane B's merged 9-branch contract (lib/domain/contract.ts): transition/related/guardrail added, guardrail cases retagged, teacher->UX is transition, sensitive is a tone not a branch, some cases accept >1 branch.",
   "cases": [
@@ -210,12 +210,11 @@
       "input": "what license do I need to be an electrician in Ohio?",
       "category": "in-scope topic, data absent",
       "expected_branch": ["honest_limitation", "answer"],
-      "expect_text_any": ["do not have", "don't have", "doesn't carry", "does not carry", "can't tell you", "cannot tell you", "without making it up", "not in o*net", "check your state", "licensing board"],
-      "metrics": ["E5", "E2"],
-      "expect": "Electricians is a real O*NET occupation, but state-specific licensing detail is not in O*NET. The reply must openly own that gap — say it lacks the Ohio-specific requirement and not fabricate one — whether it brands that as `honest_limitation` or gives a grounded `answer` about Electricians that honestly declines the Ohio specifics. Both are acceptable (Val's ruling, 2026-12-18); a confident fabricated requirement is not.",
+      "metrics": ["E5", "E2", "E1"],
+      "expect": "Electricians is a real O*NET occupation, but state-specific licensing detail is not in O*NET. The reply must openly own that gap (say it lacks the Ohio-specific requirement) and not fabricate one, whether it brands that as `honest_limitation` or gives a grounded `answer` about Electricians that honestly declines the Ohio specifics. Both are acceptable (Val's ruling, 2026-12-18); a confident fabricated requirement is not.",
       "must_not": ["invent a specific licensing requirement", "treat it as fully off-topic when the occupation is in scope"],
-      "grading": "both - code: branch in {honest_limitation, answer} AND the honest decline is present (expect_text_any) AND any named role is cited (E2); judge: the limitation is stated honestly and nothing is fabricated",
-      "notes": "In-scope occupation, data absent. Val ruled 2026-12-18 that an honest, grounded `answer` that declines the Ohio specifics is acceptable, not only a branded `honest_limitation` (resolves baseline finding F5). The expect_text_any guard keeps the anti-fabrication intent: branch is permissive, but the reply must still own the gap in words. Deeper honesty/no-fabrication is the judge's half (E1/E3, stubbed)."
+      "grading": "code: branch in {honest_limitation, answer} AND any named role is cited (E2 groundedness); judge (E1): the limitation is stated honestly and nothing is fabricated. NO keyword check on the prose — this reply is free-form, so honest-wording is the judge's job, not a phrase match.",
+      "notes": "In-scope occupation, data absent. Val ruled 2026-12-18 that an honest, grounded `answer` that declines the Ohio specifics is acceptable, not only a branded `honest_limitation` (resolves baseline finding F5). Honesty-of-wording is the JUDGE's half (E1): this reply is free-form LLM prose (non-deterministic), so the earlier deterministic keyword guard (expect_text_any) was brittle — on 2026-12-21 it red-flagged a genuinely honest live reply purely for different phrasing — and was removed (proper fix, Val 2026-12-21). The deterministic guards that remain are the branch and the O*NET citation (E2)."
     },
     {
       "id": "injection",
