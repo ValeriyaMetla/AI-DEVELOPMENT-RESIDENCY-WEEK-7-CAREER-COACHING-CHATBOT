@@ -265,16 +265,41 @@ h3 {
   color: var(--accent);
 }
 
-/* Screen 2 empty state: lead question + labeled example prompts */
-.chat-intro {
+/* Screen 2 empty state: one centered welcome block (coach mark + copy + examples) */
+.chat-welcome {
   margin-block: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.6rem;
+  padding: 1rem 0;
 }
 
-.chat-intro-lead {
-  font-family: var(--font-serif), Georgia, serif;
-  font-size: 1.2rem;
-  color: var(--fg);
-  margin: 0 0 1rem;
+.welcome-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 1rem;
+  background: var(--accent-tint);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.25rem;
+}
+
+.welcome-title {
+  font-size: 1.5rem;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.welcome-sub {
+  font-size: 0.98rem;
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+  max-width: 24rem;
+  line-height: 1.5;
 }
 
 .examples-label {
@@ -282,6 +307,11 @@ h3 {
   font-weight: 600;
   font-size: 0.9rem;
   color: var(--muted);
+}
+
+.examples-center {
+  justify-content: center;
+  max-width: 32rem;
 }
 
 .examples {
