@@ -26,9 +26,16 @@ const RATE_LIMIT_WINDOW_MS = 60_000; // ...per 60-second window, per IP.
 type Bucket = { count: number; windowStart: number };
 const buckets = new Map<string, Bucket>();
 
-// Best-effort client identity from proxy headers. We never put this in logs,
-// responses, or model prompts — it is used only as a rate-limit key (privacy).
+// Best-effort client identity for the rate-limit key only. Never logged, returned,
+// or put in a model prompt (privacy). Prefer `x-vercel-forwarded-for`, which Vercel's
+// edge sets itself: Vercel OVERWRITES `x-forwarded-for` to block client IP spoofing
+// when it is the outermost proxy, so the forwarded client IP is trustworthy here (#3).
+// Residual caveat: off Vercel, or behind an upstream proxy you don't control, a client
+// could forge `x-forwarded-for` and rotate keys — only an IP added by a proxy you
+// control is trustworthy. Falls back to the leftmost XFF, then x-real-ip.
 function clientKey(req: Request): string {
+  const vercel = req.headers.get("x-vercel-forwarded-for");
+  if (vercel) return vercel.split(",")[0]!.trim();
   const xff = req.headers.get("x-forwarded-for");
   if (xff) return xff.split(",")[0]!.trim();
   return req.headers.get("x-real-ip")?.trim() || "unknown";
