@@ -67,3 +67,28 @@ export function acronymSearchTerms(words: string[]): string[] {
   }
   return out;
 }
+
+// The canonical O*NET occupation to LEAD with for an acronym whose crosswalk is ambiguous.
+// O*NET maps "UX Designer"/"User Experience Designer" alt-titles onto BOTH 15-1255.00 (Web and
+// Digital Interface Designers — the design home) and 15-1253.00 (Software Quality Assurance
+// Analysts and Testers); the latter can win the alt-title string tie-break, so a bare "UX"
+// query would otherwise headline Software QA. Pin the design role as the lead instead. Keyed by
+// acronym; kept deliberately tiny — add an entry only when a specific query is shown to mis-lead.
+export const ACRONYM_CANONICAL_SOC: Record<string, string> = {
+  ux: "15-1255.00",
+};
+
+// The canonical SOC to lead with for a query, or null. Fires when the query carries the acronym
+// as a keyword (e.g. "UX", "teacher looking at UX") OR spells out its alias phrase (e.g. "user
+// experience"); pure, so it is unit-testable and the data layer stays the single place that
+// orders results. Returns the first match when several apply.
+export function canonicalSocFor(term: string, words: string[]): string | null {
+  const lower = term.toLowerCase();
+  for (const [acronym, soc] of Object.entries(ACRONYM_CANONICAL_SOC)) {
+    if (words.includes(acronym)) return soc;
+    for (const alias of KEYWORD_ALIASES[acronym] ?? []) {
+      if (lower.includes(alias)) return soc;
+    }
+  }
+  return null;
+}
