@@ -153,7 +153,7 @@ export default function Chat() {
         </button>
       </header>
       <div className="transcript" role="log" aria-live="polite" aria-busy={loading}>
-        {turns.length === 0 && !loading && <ChatIntro onPick={send} />}
+        {turns.length === 0 && !loading && <ChatWelcome onPick={send} />}
 
         {turns.map((t, i) =>
           t.role === "user" ? (
@@ -272,18 +272,25 @@ function LandingPage({ onStart }: { onStart: () => void }) {
   );
 }
 
-// ---- Screen 2: chat empty state — labeled example prompts ------------------
-// The example chips are the only clickable "ways in" now, clearly labeled as examples and
-// sitting with the input (so clickable = the tool, explanatory copy lives on the landing).
+// ---- Screen 2: chat empty state — centered welcome -------------------------
+// A tidy centered block (coach mark + a short welcome + example prompts) so the empty chat
+// reads as a designed, intentional starting point rather than floating text.
 
-function ChatIntro({ onPick }: { onPick: (q: string) => void }) {
+function ChatWelcome({ onPick }: { onPick: (q: string) => void }) {
   return (
-    <div className="chat-intro">
-      <p className="chat-intro-lead">
-        What are you good at, or what role are you curious about?
+    <div className="chat-welcome">
+      <div className="welcome-mark" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+        </svg>
+      </div>
+      <h2 className="welcome-title">Start anywhere.</h2>
+      <p className="welcome-sub">
+        A rough idea, a job title, or one skill you lean on. Any of it is enough to begin.
       </p>
       <p className="examples-label">Examples to try:</p>
-      <ul className="examples">
+      <ul className="examples examples-center">
         {EXAMPLES.map((ex) => (
           <li key={ex}>
             <button type="button" className="chip example-chip" onClick={() => onPick(ex)}>
