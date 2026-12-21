@@ -1,6 +1,6 @@
 import "server-only";
 import { getSupabase } from "./supabase";
-import { keywords, acronymSearchTerms, SHORT_KEYWORDS } from "./keywords";
+import { keywords, acronymSearchTerms, SHORT_KEYWORDS, canonicalSocFor } from "./keywords";
 
 /**
  * O*NET retrieval functions — the data layer.
@@ -214,6 +214,23 @@ export async function findOccupations(
       results.push(row);
     }
   };
+
+  // Canonical-SOC pin — when a query is about a domain whose O*NET crosswalk is ambiguous (UX
+  // alt-titles map onto both Web and Digital Interface Designers and Software QA), lead with the
+  // designated home role so the transition headline (the coach takes findOccupations()[0]) is
+  // the most domain-literal match. Only fires for a recognised acronym/alias; every other query
+  // is untouched. A missing/unknown code injects nothing and the normal tiers run as usual.
+  const canonicalSoc = canonicalSocFor(term, keywords(term));
+  if (canonicalSoc) {
+    const pinned = await supabase
+      .from("occupations")
+      .select("onet_soc_code, title, description")
+      .eq("onet_soc_code", canonicalSoc)
+      .limit(1);
+    if (pinned.error) throw new Error(`findOccupations(pin): ${pinned.error.message}`);
+    add(pinned.data);
+    if (results.length >= limit) return results;
+  }
 
   // Tier 0 — a bare domain acronym (e.g. "UX", "HR") carries no useful title/description
   // SUBSTRING signal ("%ux%" matches "flux"/"auxiliary"), so resolve it through the alt-title

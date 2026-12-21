@@ -6,7 +6,13 @@
 // regressing (the <3-char filter dropping UX/HR/QA was the original recall bug).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { keywords, acronymSearchTerms, SHORT_KEYWORDS, KEYWORD_ALIASES } from "./keywords";
+import {
+  keywords,
+  acronymSearchTerms,
+  SHORT_KEYWORDS,
+  KEYWORD_ALIASES,
+  canonicalSocFor,
+} from "./keywords";
 
 test("keeps real job-domain acronyms the <3-char filter used to drop", () => {
   for (const acr of ["ux", "hr", "qa"]) {
@@ -42,4 +48,15 @@ test("every short keyword has an alias phrase", () => {
   for (const acr of SHORT_KEYWORDS) {
     assert.ok(KEYWORD_ALIASES[acr]?.length, `${acr} needs an alias phrase`);
   }
+});
+
+test("pins UX queries to the canonical design SOC, via acronym or alias phrase", () => {
+  assert.equal(canonicalSocFor("UX", keywords("UX")), "15-1255.00");
+  assert.equal(
+    canonicalSocFor("I'm a teacher looking at UX", keywords("I'm a teacher looking at UX")),
+    "15-1255.00",
+  );
+  assert.equal(canonicalSocFor("user experience", keywords("user experience")), "15-1255.00");
+  assert.equal(canonicalSocFor("data analyst", keywords("data analyst")), null);
+  assert.equal(canonicalSocFor("baker", keywords("baker")), null);
 });
