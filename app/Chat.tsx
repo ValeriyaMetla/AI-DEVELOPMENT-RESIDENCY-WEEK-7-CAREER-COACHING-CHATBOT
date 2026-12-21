@@ -207,42 +207,57 @@ export default function Chat() {
 
 function Landing({ onPick }: { onPick: (q: string) => void }) {
   return (
-    <div className="empty">
-      {/* The two ways in — presentational framing; the chips and the input below are the entry points. */}
-      <div className="paths">
-        <div className="path">
-          <div className="path-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3-3" />
-            </svg>
-          </div>
-          <p className="path-title">Describe yourself</p>
-          <p className="path-sub">
-            Tell me what you&apos;re good at or drawn to, and I&apos;ll find careers that fit.
-          </p>
-        </div>
-        <div className="path">
-          <div className="path-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12h14" />
-              <path d="m13 6 6 6-6 6" />
-            </svg>
-          </div>
-          <p className="path-title">Name a role</p>
-          <p className="path-sub">Have one in mind? See what the move would take.</p>
-        </div>
+    <div className="hero">
+      {/* Decorative welcome illustrations (unDraw, open license). Marked decorative so screen
+          readers skip them — the headline below carries the meaning. */}
+      <div className="hero-illos" aria-hidden="true">
+        <img className="hero-illo hero-illo-ws" src="/illustrations/workspace.svg" alt="" />
+        <img className="hero-illo hero-illo-ac" src="/illustrations/accomplishments.svg" alt="" />
       </div>
-      <p className="empty-label">Try one</p>
-      <ul className="examples">
-        {EXAMPLES.map((ex) => (
-          <li key={ex}>
-            <button type="button" className="chip" onClick={() => onPick(ex)}>
-              {ex}
-            </button>
-          </li>
-        ))}
-      </ul>
+
+      <h1 className="hero-title">Find work that actually fits you</h1>
+      <p className="hero-sub">
+        Not sure what&apos;s next? Let&apos;s work it out together, starting from what
+        you&apos;re already good at.
+      </p>
+
+      <div className="hero-card">
+        {/* The two ways in — presentational framing; the chips and the input below are the entry points. */}
+        <div className="paths">
+          <div className="path">
+            <div className="path-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3-3" />
+              </svg>
+            </div>
+            <p className="path-title">Describe yourself</p>
+            <p className="path-sub">
+              Tell me what you&apos;re good at or drawn to, and I&apos;ll find careers that fit.
+            </p>
+          </div>
+          <div className="path">
+            <div className="path-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14" />
+                <path d="m13 6 6 6-6 6" />
+              </svg>
+            </div>
+            <p className="path-title">Name a role</p>
+            <p className="path-sub">Have one in mind? See what the move would take.</p>
+          </div>
+        </div>
+        <p className="empty-label">Try one</p>
+        <ul className="examples">
+          {EXAMPLES.map((ex) => (
+            <li key={ex}>
+              <button type="button" className="chip" onClick={() => onPick(ex)}>
+                {ex}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
