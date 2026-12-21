@@ -31,9 +31,9 @@ body {
 }
 
 main {
-  max-width: 720px;
+  max-width: 880px;
   margin: 0 auto;
-  padding: 2rem 1rem 1rem;
+  padding: 2rem 1.5rem 1rem;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -46,31 +46,38 @@ h3 {
   font-weight: 500;
 }
 
-/* --- landing hero (empty state) -------------------------------------------- */
-/* One centered, coherent hero: paired welcome illustrations, headline, and the
-   entry card. `margin-block: auto` centers it vertically in the flex transcript so
-   the empty state reads as balanced rather than stuck to the top with a gap below. */
+/* --- Screen 1: landing page (ADR-0014) ------------------------------------- */
+/* Presentational marketing screen: centered hero + "How it works". Vertically centered in
+   the flex `main` so the whole screen sits balanced and fits in one view. Nothing here is
+   clickable except the single Start CTA. */
 
-.hero {
-  margin-block: auto;
+.landing {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2rem;
+  padding: 1.5rem 0;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.landing-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  width: 100%;
-  max-width: 540px;
-  margin-inline: auto;
-  padding: 1rem 0;
 }
 
 .hero-illos {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 1.25rem;
+  gap: 2rem;
   width: 100%;
-  max-width: 440px;
-  margin-bottom: 0.5rem;
+  max-width: 560px;
+  margin-bottom: 1rem;
 }
 
 .hero-illo {
@@ -87,25 +94,103 @@ h3 {
 }
 
 .hero-title {
-  font-size: 1.85rem;
-  margin: 0.5rem 0 0.4rem;
+  font-size: 2rem;
+  margin: 0.25rem 0 0.5rem;
   letter-spacing: -0.01em;
 }
 
 .hero-sub {
-  font-size: 1rem;
+  font-size: 1.02rem;
   color: var(--muted);
-  margin: 0 0 1.25rem;
-  max-width: 24rem;
+  margin: 0 0 1.5rem;
+  max-width: 26rem;
 }
 
-.hero-card {
+.start-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.75rem;
+  border: none;
+  border-radius: 0.75rem;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font: inherit;
+  font-weight: 600;
+  font-size: 1.02rem;
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.start-cta:hover {
+  background: #0c5c48;
+}
+
+.hero-desc {
+  margin: 0.9rem 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* "How it works" — explanatory modes, not buttons (no false affordance) */
+.landing-how {
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 1rem;
-  padding: 1rem;
-  text-align: left;
+  padding: 1.5rem 1.25rem;
+}
+
+.how-label {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-align: center;
+  margin: 0 0 1.25rem;
+}
+
+.modes {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.mode {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.mode-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 0.6rem;
+  background: var(--accent-tint);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.6rem;
+}
+
+.mode-title {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: 1.05rem;
+  color: var(--fg);
+  margin: 0 0 0.3rem;
+}
+
+.mode-sub {
+  font-size: 0.88rem;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.5;
+  max-width: 15rem;
 }
 
 @media (max-width: 480px) {
@@ -114,11 +199,16 @@ h3 {
   }
 
   .hero-title {
-    font-size: 1.5rem;
+    font-size: 1.6rem;
   }
 
   .hero-illos {
-    gap: 0.75rem;
+    gap: 1rem;
+  }
+
+  .modes {
+    flex-direction: column;
+    gap: 1.25rem;
   }
 }
 
@@ -139,10 +229,59 @@ h3 {
   padding: 0.5rem 0 1rem;
 }
 
-.empty-label {
-  margin: 0.9rem 0 0.5rem;
-  font-weight: 600;
+/* Screen 2 header: wordmark + a way back to the landing */
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.25rem;
+}
+
+.chat-brand {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: 1.05rem;
   color: var(--fg);
+}
+
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 0.4rem 0.5rem;
+  min-height: 44px;
+  border-radius: 0.5rem;
+}
+
+.home-link:hover {
+  color: var(--accent);
+}
+
+/* Screen 2 empty state: lead question + labeled example prompts */
+.chat-intro {
+  margin-block: auto;
+}
+
+.chat-intro-lead {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.2rem;
+  color: var(--fg);
+  margin: 0 0 1rem;
+}
+
+.examples-label {
+  margin: 0 0 0.6rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--muted);
 }
 
 .examples {
@@ -155,60 +294,25 @@ h3 {
 }
 
 .examples li {
-  flex: 1 1 8rem;
+  flex: 0 0 auto;
 }
 
-.examples .chip {
+/* example prompt chips (Screen 2) — teal-outline pills, clearly suggestions.
+   Compound selector so these win over the base .chip rule regardless of order. */
+
+.chip.example-chip {
+  width: auto;
   text-align: center;
+  border-color: var(--accent);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
   font-size: 0.9rem;
 }
 
-/* --- the two ways in (landing framing, presentational) -------------------- */
-
-.paths {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
-  margin: 0 0 1.25rem;
-}
-
-.path {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.9rem;
-  padding: 0.85rem 0.9rem;
-}
-
-.path-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 0.5rem;
+.chip.example-chip:hover {
   background: var(--accent-tint);
   color: var(--accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 0.5rem;
-}
-
-.path-title {
-  font-family: var(--font-serif), Georgia, serif;
-  font-weight: 500;
-  color: var(--fg);
-  margin: 0 0 0.2rem;
-}
-
-.path-sub {
-  font-size: 0.82rem;
-  color: var(--muted);
-  margin: 0;
-  line-height: 1.45;
-}
-
-@media (max-width: 420px) {
-  .paths {
-    grid-template-columns: 1fr;
-  }
 }
 
 .chip {
@@ -569,7 +673,7 @@ h3 {
 }
 
 .bubble {
-  max-width: 88%;
+  max-width: min(88%, 42rem);
   padding: 0.75rem 1rem;
   border-radius: 1rem;
   border: 1px solid var(--border);

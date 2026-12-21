@@ -25,8 +25,8 @@ const EXAMPLES = [
   "I'm a teacher looking at UX",
 ];
 
-const DISCLOSURE =
-  "An AI coach that works from real U.S. labor data. It won't guess at pay, and it'll tell you when something isn't in the data.";
+// Grounding line + AI disclosure (responsible-ai): shown on the landing and under the chat input.
+const GROUNDING = "AI chatbot grounded in U.S. Department of Labor (O*NET) data";
 
 async function getResponse(message: string, history: { role: string; content: string }[]): Promise<CoachResponse> {
   if (USE_MOCK) {
@@ -98,12 +98,16 @@ export default function Chat() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Direction B (ADR-0014): the marketing landing and the chat tool are two presentational
+  // states; `started` toggles between them. Sending a message also enters the chat.
+  const [started, setStarted] = useState(false);
 
   async function send(question: string) {
     const q = question.trim();
     if (!q || loading) return;
 
     setError(null);
+    setStarted(true);
     setTurns((t) => [...t, { role: "user", content: q }]);
     setInput("");
     setLoading(true);
@@ -136,10 +140,20 @@ export default function Chat() {
     }
   }
 
+  if (!started) {
+    return <LandingPage onStart={() => setStarted(true)} />;
+  }
+
   return (
     <section className="chat" aria-label="Career coaching chat">
+      <header className="chat-header">
+        <span className="chat-brand">Career coach</span>
+        <button type="button" className="home-link" onClick={() => setStarted(false)}>
+          <span aria-hidden="true">←</span> Home
+        </button>
+      </header>
       <div className="transcript" role="log" aria-live="polite" aria-busy={loading}>
-        {turns.length === 0 && !loading && <Landing onPick={send} />}
+        {turns.length === 0 && !loading && <ChatIntro onPick={send} />}
 
         {turns.map((t, i) =>
           t.role === "user" ? (
@@ -197,67 +211,87 @@ export default function Chat() {
         </button>
       </form>
 
-      {/* Persistent AI/O*NET disclosure near the input (responsible-ai S7 / flow State 0). */}
-      <p className="disclosure">{DISCLOSURE}</p>
+      {/* Persistent AI/O*NET disclosure near the input (responsible-ai). */}
+      <p className="disclosure">{GROUNDING}</p>
     </section>
   );
 }
 
-// ---- State 0: Landing (empty state) ----------------------------------------
+// ---- Screen 1: Landing (marketing) — ADR-0014 ------------------------------
+// Presentational only: nothing here is clickable except the one Start CTA. The two modes are
+// explanatory copy (not buttons), so they never signal an action that doesn't happen.
 
-function Landing({ onPick }: { onPick: (q: string) => void }) {
+function LandingPage({ onStart }: { onStart: () => void }) {
   return (
-    <div className="hero">
-      {/* Decorative welcome illustrations (unDraw, open license). Marked decorative so screen
-          readers skip them — the headline below carries the meaning. */}
-      <div className="hero-illos" aria-hidden="true">
-        <img className="hero-illo hero-illo-ws" src="/illustrations/workspace.svg" alt="" />
-        <img className="hero-illo hero-illo-ac" src="/illustrations/accomplishments.svg" alt="" />
-      </div>
+    <div className="landing">
+      <section className="landing-hero">
+        {/* Decorative welcome illustrations (unDraw, open license) — screen readers skip them. */}
+        <div className="hero-illos" aria-hidden="true">
+          <img className="hero-illo hero-illo-ws" src="/illustrations/workspace.svg" alt="" />
+          <img className="hero-illo hero-illo-ac" src="/illustrations/accomplishments.svg" alt="" />
+        </div>
+        <h1 className="hero-title">Find work that actually fits you</h1>
+        <p className="hero-sub">
+          Not sure what&apos;s next? Let&apos;s work it out together, starting from what
+          you&apos;re already good at.
+        </p>
+        <button type="button" className="start-cta" onClick={onStart}>
+          Start chatting <span aria-hidden="true">→</span>
+        </button>
+        <p className="hero-desc">{GROUNDING}</p>
+      </section>
 
-      <h1 className="hero-title">Find work that actually fits you</h1>
-      <p className="hero-sub">
-        Not sure what&apos;s next? Let&apos;s work it out together, starting from what
-        you&apos;re already good at.
-      </p>
-
-      <div className="hero-card">
-        {/* The two ways in — presentational framing; the chips and the input below are the entry points. */}
-        <div className="paths">
-          <div className="path">
-            <div className="path-icon" aria-hidden="true">
+      <section className="landing-how" aria-labelledby="how-label">
+        <h2 id="how-label" className="how-label">How it works</h2>
+        <div className="modes">
+          <div className="mode">
+            <div className="mode-icon" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3-3" />
               </svg>
             </div>
-            <p className="path-title">Describe yourself</p>
-            <p className="path-sub">
-              Tell me what you&apos;re good at or drawn to, and I&apos;ll find careers that fit.
+            <h3 className="mode-title">Describe yourself</h3>
+            <p className="mode-sub">
+              Tell it what you&apos;re good at or drawn to, and it finds careers that fit.
             </p>
           </div>
-          <div className="path">
-            <div className="path-icon" aria-hidden="true">
+          <div className="mode">
+            <div className="mode-icon" aria-hidden="true">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 12h14" />
                 <path d="m13 6 6 6-6 6" />
               </svg>
             </div>
-            <p className="path-title">Name a role</p>
-            <p className="path-sub">Have one in mind? See what the move would take.</p>
+            <h3 className="mode-title">Name a role</h3>
+            <p className="mode-sub">Have one in mind? See what the move would take.</p>
           </div>
         </div>
-        <p className="empty-label">Try one</p>
-        <ul className="examples">
-          {EXAMPLES.map((ex) => (
-            <li key={ex}>
-              <button type="button" className="chip" onClick={() => onPick(ex)}>
-                {ex}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
+      </section>
+    </div>
+  );
+}
+
+// ---- Screen 2: chat empty state — labeled example prompts ------------------
+// The example chips are the only clickable "ways in" now, clearly labeled as examples and
+// sitting with the input (so clickable = the tool, explanatory copy lives on the landing).
+
+function ChatIntro({ onPick }: { onPick: (q: string) => void }) {
+  return (
+    <div className="chat-intro">
+      <p className="chat-intro-lead">
+        What are you good at, or what role are you curious about?
+      </p>
+      <p className="examples-label">Examples to try:</p>
+      <ul className="examples">
+        {EXAMPLES.map((ex) => (
+          <li key={ex}>
+            <button type="button" className="chip example-chip" onClick={() => onPick(ex)}>
+              {ex}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
