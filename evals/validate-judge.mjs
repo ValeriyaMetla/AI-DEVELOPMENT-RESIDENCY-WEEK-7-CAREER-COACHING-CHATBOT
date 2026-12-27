@@ -128,7 +128,9 @@ async function main() {
 }
 
 // Only run when invoked directly, so the stats functions can be imported in tests.
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compare decoded paths (fileURLToPath), not a hand-built file:// string — import.meta.url
+// percent-encodes spaces, so the naive compare silently skips main() on a path with spaces.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((e) => {
     console.error(e.message);
     process.exit(1);
