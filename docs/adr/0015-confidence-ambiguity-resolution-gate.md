@@ -2,6 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-27
+- **Refined:** 2026-12-27 — split "weak" into **collision** vs **near-miss** (same day,
+  pre-implementation; same decision, more precise — not a superseding ADR). See Decision.
 - **Stage:** 4 — technical-planning
 - **Builds on:** ADR-0013 (ask-vs-assert boundary), ADR-0012 (transition fit-scorer), ADR-0001 (two-step chain)
 
@@ -32,14 +34,19 @@ and the transition target (Lane A, ADR-0012 lineage); it just isn't applied unif
 
 **One gate, at every point a vague user term resolves to a specific O\*NET occupation —
 source OR target, on the transition OR the lookup/interest path.** The resolution carries a
-confidence, and the bot applies a single rule:
+confidence bucket, and the bot applies a single rule. "Weak" is **not one bucket** — a weak match
+is either a lexical accident or a genuine near-neighbour, and the two must be handled oppositely:
 
 - **strong → proceed** (answer / run the analysis). *Always.* The gate may never downgrade a
   strong match to a question — this is the invariant that keeps the bot useful.
-- **weak → confirm** — name the single best guess and ask if it's the right direction; do **not**
-  run transfer/gap or present a full answer until it's confirmed (no analysis on an unconfirmed
-  premise).
-- **ambiguous → clarify** — the term plausibly means several materially different occupations;
+- **weak collision** (shares only a surface token, wrong occupational family — e.g. "product
+  manager" → *Industrial Production Managers* via "product"/"production") **→ `no_match`; do not
+  surface it.** This is the one that matters most: treating a collision as "confirm" would
+  resurrect **F7**, asking the user to confirm the exact wrong role we worked to suppress.
+- **weak near-miss** (a genuinely adjacent real role) **→ confirm / disclose** — name the single
+  best guess and ask if it's the right direction; do **not** run transfer/gap or present a full
+  answer until confirmed (no analysis on an unconfirmed premise).
+- **ambiguous** (the term plausibly means several materially different occupations) **→ clarify** —
   offer the rival candidates to pick from, never pick one arbitrarily.
 
 **Never assert a weak or ambiguous resolution as fact.** This generalises ADR-0013: 0013 said
@@ -49,9 +56,15 @@ user's term as fact either*.
 ### Policy (set with the product owner, 2026-12-27)
 
 - **Reuse existing branches — no new contract type.** Ambiguous → the **`disambiguate`** branch
-  (rivals as pick-one chips). Weak → the **`clarify`** branch (name the one guess, ask to
-  confirm). The gate is a new *trigger* for branches the contract already has (judge-arch:
+  (rivals as pick-one chips). Weak near-miss → the **`clarify`** branch (name the one guess, ask
+  to confirm). Weak collision → the existing **`no_match`** path (the role is simply not
+  surfaced). The gate is a new *trigger* for branches the contract already has (judge-arch:
   keep the contract lean).
+- **The collision-vs-near-miss boundary (the crux):** drop a weak match as a **collision** when it
+  shares only a surface token with the query and sits in a different SOC major family (the F7
+  case); surface it as a **near-miss** to confirm only when it is the same or an adjacent family
+  and plausibly what the user meant. Lane B reuses the collision logic it already runs for F7
+  (`isModifiedAliasCousin` / `nearMiss`); the gate generalises it.
 - **Rivals offered on ambiguous: top 3**, plus the standing "or tell me more" path.
 - **Weak holds the analysis** — confirm before running transfer/gap (as F12 already does).
 - **Transition with both ends uncertain: resolve source first, one question at a time** — the
@@ -61,17 +74,23 @@ user's term as fact either*.
 
 ### Division of labour
 
-- **Lane A (data):** expose a **uniform** signal on *every* resolution path — `confidence`
-  (`strong`/`weak`) plus an **`ambiguous`** flag and the rival candidates when the top matches
-  share the query token but span materially different SOC families. Deterministic (the
-  `onet_soc_code` tie-break). Today `handleTransition` takes `[0]` blindly; it needs the signal
-  to branch.
+- **Lane A (data):** `confidence` (`strong`/`weak`) already rides on every match (source, target,
+  lookup headline; `matchByInterest` tags strong), so it is uniform as-is. Ambiguity is a property
+  of the *query*, not one match, so it is a separate additive helper
+  `detectAmbiguity(term) → { ambiguous, rivals }` — its own full whole-word survey returning one
+  representative rival per SOC family in deterministic SOC order. `findOccupations` keeps its
+  signature (no breaking envelope). The RIASEC interest path resolves a type, not a term, so it is
+  inherently non-ambiguous; its lexical topic goes through `detectAmbiguity` like any term.
 - **Lane B (domain):** replace the scattered per-branch checks (no-source, inherited-source,
-  ambiguous-source, weak-target) with this one gate at each term→occupation point. Consume the
-  signal; never recompute relevance (that stays Lane A's — judge-arch).
-- **Lane D (eval):** reconcile `expected_branch` to the policy and add cases that assert the
-  gate — ambiguous → clarify, weak → confirm — **plus** strong-match controls that must still
-  proceed (the over-ask regression guard).
+  ambiguous-source, weak-target) with this one gate at each term→occupation point. Read
+  `match.confidence` and call `detectAmbiguity`; **own the collision-vs-near-miss split** on a weak
+  match (generalising the existing F7 `isModifiedAliasCousin` / `nearMiss` logic from `matchedVia`
+  + `onet_soc_code` + title). Consume the signal; never recompute relevance (that stays Lane A's —
+  judge-arch).
+- **Lane D (eval):** reconcile `expected_branch` to the 4-way policy (F8/F10/F11 may move;
+  **F7 must stay `no_match`**; teacher-ux resolves to clarify) and add cases that assert the gate —
+  collision → no_match, near-miss → confirm, ambiguous → clarify — **plus** strong-match controls
+  that must still proceed (nurse / baker / strong transition: the over-ask regression guard).
 
 ## Alternatives considered
 
@@ -85,6 +104,10 @@ user's term as fact either*.
   confidence and selects the branch; the model never decides whether a resolution was certain.
 - **Clarify on every non-exact match.** Rejected: that is the over-ask regression — it would
   turn strong, useful answers (nurse/baker) into questions. Strong always proceeds.
+- **Treat all weak matches the same (one "weak → confirm" rule).** Rejected — the audit (Lane D)
+  showed it regresses F7: a collision like "product manager" → *Industrial Production Managers* is
+  weak, so a single rule would *confirm* it, re-surfacing the exact wrong role F7 suppressed. Weak
+  must split into collision (drop) and near-miss (confirm).
 
 ## Consequences
 
