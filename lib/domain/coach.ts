@@ -224,6 +224,14 @@ Keep it readable with short paragraphs or bullets.`;
 const CARD_LEAD_IN =
   "STYLE: A card showing this occupation's day-to-day, skills, tasks, and preparation appears directly below your reply. Write only a SHORT lead-in of one or two sentences that name the role and orient the user. Do NOT list its tasks, skills, or preparation; those are in the card. You may invite the user to scan the card or ask what's next.";
 
+// The transition branch ships a CARD listing exactly what transfers and the specific gaps
+// (the code-built transfers/gaps arrays returned below). The prose narrates freely, so
+// without this directive the model can re-sort an attribute — describing a GAP item as one
+// the person already "utilizes," contradicting the card (F13). Pin the prose to the card:
+// it is the single source of truth for the transfer/gap split; the lead-in does not re-list it.
+const TRANSITION_STYLE =
+  "STYLE: A card below your reply lists exactly what transfers from the current role and the specific gaps to build, taken from the DATA. That card is the single source of truth for which skills transfer and which are gaps. Do NOT re-list or re-sort those attributes in your prose, and NEVER describe a 'Gaps to build' item as something the person already has or uses, nor a transferring item as a gap. Write a short lead-in (2 to 3 sentences): name the move from the current role to the target, say plainly that some current strengths carry over while a few specific areas need building, and point the user to the card for the specifics. You may mention the typical preparation if the DATA includes it.";
+
 async function narrate(
   message: string,
   dataBlock: string,
@@ -764,7 +772,7 @@ async function handleTransition(
       `The stated current role "${sourceQuery}" isn't in O*NET, so what-transfers and the gap can't be mapped precisely. Say so plainly and ask them to name a current role that's in the data.`,
     );
   }
-  const text = await narrate(message, dataLines.join("\n"), history);
+  const text = await narrate(message, dataLines.join("\n"), history, TRANSITION_STYLE);
 
   // context: the retrieved attribute sets, for Lane D's E3 groundedness judge (UI ignores it).
   const context = {
