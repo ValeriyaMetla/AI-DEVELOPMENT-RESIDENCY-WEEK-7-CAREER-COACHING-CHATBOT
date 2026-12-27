@@ -324,6 +324,12 @@ function profileToBlock(p: OccupationProfile): OccupationBlock {
       skills: p.topSkills.map((s) => s.skill),
       knowledge: p.topKnowledge.map((k) => k.area),
       tasks: p.coreTasks,
+      // F16: the role's real TOOLS (Power BI, Epic, Google Analytics…) — these distinguish one
+      // role from another where O*NET's generic ~35-skill "Skills" element cannot. Already sorted
+      // (in-demand → hot → alpha) and capped by Lane A; empty → undefined so the UI hides it.
+      technologySkills: p.technologySkills.length
+        ? p.technologySkills.map((t) => ({ tool: t.tool, hot: t.hot, inDemand: t.inDemand }))
+        : undefined,
       preparation: p.jobZone
         ? [p.jobZone.education, p.jobZone.experience, p.jobZone.job_training].filter(Boolean).join(" ")
         : undefined,
