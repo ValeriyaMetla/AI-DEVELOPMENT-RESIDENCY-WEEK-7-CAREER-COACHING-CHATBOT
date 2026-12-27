@@ -213,6 +213,7 @@ const COACH_SYSTEM = `You are a warm, concise career coach. Write the reply usin
 - Earlier turns are context for continuity only; state facts ONLY from this DATA block.
 - Never predict whether the user will get a role, rate the user, or say which option is "better for them". Present the facts; the user decides.
 - Write in a plain, human voice. Do NOT use em dashes (the "—" character); use commas, periods, or the word "to" for ranges (e.g. "Job Zone 2 to 4").
+- Speak like a coach talking to a person. Do NOT dump the raw O*NET attribute labels as long bullet lists; mention only the few that matter most and weave them into natural sentences.
 Keep it readable with short paragraphs or bullets.`;
 
 // The answer branch ships a full occupation CARD (day-to-day, skills, tasks, preparation)
@@ -389,6 +390,25 @@ const GUARDRAIL_CHIPS: Chip[] = [
 // Branch handlers — each returns the locked CoachResponse shape.
 // ---------------------------------------------------------------------------
 
+/**
+ * A query word matches the title only as a WHOLE word or a short morphological
+ * variant (plural/tense: nurse↔nurses, designer↔designers, manager↔managers),
+ * NEVER as a substring buried in an unrelated longer word. Plain `.includes()`
+ * caused false hits like "product" inside "produc·tion" ("product manager" →
+ * Industrial Production Managers, F7). The ≤2 suffix allowance covers English
+ * plurals; a longer stem difference (product vs production) is treated as a
+ * different word. (Tradeoff: a derivational jump like design→designers, +3, is
+ * missed, but real qualifiers are whole words or simple plurals.)
+ */
+function titleHasWord(titleTokens: string[], w: string): boolean {
+  return titleTokens.some(
+    (tok) =>
+      tok === w ||
+      (tok.startsWith(w) && tok.length - w.length <= 2) ||
+      (w.startsWith(tok) && w.length - tok.length <= 2),
+  );
+}
+
 /** True when a retrieved match is a direct hit on the query (vs. a loose near-miss). */
 function isDirectHit(query: string, m: OccupationMatch): boolean {
   const q = query.trim().toLowerCase();
@@ -397,28 +417,29 @@ function isDirectHit(query: string, m: OccupationMatch): boolean {
   // Strong: one phrase contains the other ("nurse" → "Registered Nurses").
   if (t.includes(q) || q.includes(t)) return true;
 
-  // Otherwise a multi-word query is a hit only if its DISTINCTIVE part matches —
-  // not merely the generic category head. "dragon trainer" / "pastry chef" share
-  // only the category word ("trainer" / "chef") with real titles while the
-  // qualifier ("dragon" / "pastry") is absent, so those are near-misses (no_match).
-  // "software engineer" → "Software Developers" matches the distinctive "software",
-  // so it stays a hit. The category word can sit ANYWHERE in the title (e.g.
-  // "Fitness Trainers and Aerobics Instructors"), so we test the qualifier, not a
-  // trailing-word position.
+  // Otherwise a multi-word query is a hit only if its DISTINCTIVE part matches as a
+  // WHOLE word — not merely the generic category head, and not a substring buried in
+  // an unrelated word. "dragon trainer" / "pastry chef" share only the category word
+  // ("trainer" / "chef") with real titles while the qualifier ("dragon" / "pastry")
+  // is absent, so those are near-misses. "software engineer" → "Software Developers"
+  // matches the distinctive "software", so it stays a hit. The category word can sit
+  // ANYWHERE in the title (e.g. "Fitness Trainers and Aerobics Instructors"), so we
+  // test the qualifier words against the title's tokens.
   const qWords = q.split(/\s+/);
+  const titleTokens = t.split(/[^a-z0-9]+/).filter(Boolean);
   const significant = qWords.filter((w) => w.length > 3);
   if (significant.length === 0) {
     // All short words — fall back to any whole-word overlap.
-    return qWords.some((w) => t.includes(w));
+    return qWords.some((w) => titleHasWord(titleTokens, w));
   }
   const head = qWords[qWords.length - 1];
   const qualifiers = significant.filter((w) => w !== head);
   if (qualifiers.length === 0) {
     // The query is essentially just the category word → require it in the title.
-    return t.includes(significant[0]);
+    return titleHasWord(titleTokens, significant[0]);
   }
   // Require at least one distinctive (non-head) query word to appear in the title.
-  return qualifiers.some((w) => t.includes(w));
+  return qualifiers.some((w) => titleHasWord(titleTokens, w));
 }
 
 /** occupation_info — a named job or a follow-up. Retrieval decides answer vs near-miss vs limitation. */
