@@ -20,11 +20,20 @@ export type Citation = { title: string; socCode: string };
  */
 export type Chip = { label: string; prefill: string };
 
+/**
+ * A technology/tool used in a role, with O*NET labor-market flags. `hot` and `inDemand` are
+ * facts about the TOOL's market demand — never a judgement about the person (responsible-ai).
+ * Pre-sorted (in-demand → hot → alpha) and capped by the data layer.
+ */
+export type TechnologySkill = { tool: string; hot: boolean; inDemand: boolean };
+
 /** Expandable detail for an occupation block (State 2). All optional — degrade gracefully. */
 export type OccupationDetail = {
   skills?: string[];
   knowledge?: string[];
   tasks?: string[];
+  /** The role's actual tools/software. Optional; absent or empty → the Tools section is hidden. */
+  technologySkills?: TechnologySkill[];
   preparation?: string;
 };
 

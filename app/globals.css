@@ -436,6 +436,59 @@ h3 {
   margin: 0.15rem 0;
 }
 
+/* F16: the role's actual tools (technology skills), with O*NET labor-market flags */
+.occ-tools {
+  margin: 0.2rem 0 0.6rem;
+}
+
+.occ-tools h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0 0 0.35rem;
+}
+
+.tool-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tool-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.85rem;
+  color: var(--fg);
+}
+
+/* Flags carry their meaning as text (not colour alone); solid fills keep white text ≥4.5:1 */
+.tool-flag {
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-radius: 4px;
+  padding: 0.08rem 0.32rem;
+  white-space: nowrap;
+}
+
+.tool-flag--hot {
+  background: var(--warm);
+  color: var(--accent-contrast);
+}
+
+.tool-flag--demand {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
 .occ-detail {
   margin: 0.25rem 0 0.6rem;
   border-top: 1px solid var(--border);
