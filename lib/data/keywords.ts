@@ -78,6 +78,24 @@ export const ACRONYM_CANONICAL_SOC: Record<string, string> = {
   ux: "15-1255.00",
 };
 
+// How strongly a candidate string matches the search term AS A WORD, not just as a run of
+// characters — this is what separates a real hit ("baker" in "Bread Baker"/"Bakers") from a
+// term merely buried inside a LONGER word ("baker" in "Bakery", "product" in "Production"),
+// the collision behind the wrong-role matches (F7/F9). Simple plurals (term + "s"/"es") still
+// count as whole-word hits, so "baker" keeps matching "Bakers" and "nurse" keeps "Nurses".
+//   0 = the candidate equals the term exactly
+//   1 = the term appears as a whole word (optionally pluralised), anywhere in the candidate
+//   2 = the term appears only inside a longer word (loose substring — kept, but ranked last)
+export function wordMatchRank(candidate: string, term: string): 0 | 1 | 2 {
+  const c = candidate.trim().toLowerCase();
+  const q = term.trim().toLowerCase();
+  if (!q) return 2;
+  if (c === q) return 0;
+  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // \b…\b bounds the term to word edges; (e?s)? still admits a trailing plural.
+  return new RegExp(`\\b${escaped}(e?s)?\\b`).test(c) ? 1 : 2;
+}
+
 // The canonical SOC to lead with for a query, or null. Fires when the query carries the acronym
 // as a keyword (e.g. "UX", "teacher looking at UX") OR spells out its alias phrase (e.g. "user
 // experience"); pure, so it is unit-testable and the data layer stays the single place that

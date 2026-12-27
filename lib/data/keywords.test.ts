@@ -12,6 +12,7 @@ import {
   SHORT_KEYWORDS,
   KEYWORD_ALIASES,
   canonicalSocFor,
+  wordMatchRank,
 } from "./keywords";
 
 test("keeps real job-domain acronyms the <3-char filter used to drop", () => {
@@ -48,6 +49,19 @@ test("every short keyword has an alias phrase", () => {
   for (const acr of SHORT_KEYWORDS) {
     assert.ok(KEYWORD_ALIASES[acr]?.length, `${acr} needs an alias phrase`);
   }
+});
+
+test("word-match rank: whole-word (incl. plural) beats a buried substring", () => {
+  // The F7/F9 collisions: the term is only a substring of a LONGER word -> loosest rank 2.
+  assert.equal(wordMatchRank("Bakery Machine Mechanic", "baker"), 2);
+  assert.equal(wordMatchRank("Industrial Production Managers", "product"), 2);
+  // Real whole-word hits, including simple plurals -> rank 1.
+  assert.equal(wordMatchRank("Bread Baker", "baker"), 1);
+  assert.equal(wordMatchRank("Bakers", "baker"), 1);
+  assert.equal(wordMatchRank("Registered Nurses", "nurse"), 1);
+  // Exact whole-string match -> rank 0; multi-word phrase as whole words -> rank 1.
+  assert.equal(wordMatchRank("Product Manager", "product manager"), 0);
+  assert.equal(wordMatchRank("Digital Product Manager", "product manager"), 1);
 });
 
 test("pins UX queries to the canonical design SOC, via acronym or alias phrase", () => {
