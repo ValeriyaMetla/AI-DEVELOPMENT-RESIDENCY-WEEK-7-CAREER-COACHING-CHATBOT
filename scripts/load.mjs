@@ -265,6 +265,22 @@ const knowledge = forKnownOccupation(
     }))
 );
 
+// Technology skills — the TOOLS a role uses (O*NET element 2.E; the 31.0 "Software Skills.txt"
+// file). The specific tool is "Workplace Example"; its category is "Element Name". Hot Technology
+// and In Demand are "Y"/"N" flags (trim guards against a trailing CR on the last column). One row
+// per (occupation, tool); the profile surfaces the in-demand/hot ones first.
+const technologySkills = forKnownOccupation(
+  readCsv('software_skills.txt', '\t')
+    .map((r) => ({
+      onet_soc_code: r['O*NET-SOC Code'],
+      tool: r['Workplace Example'],
+      category: r['Element Name'] || null,
+      hot: (r['Hot Technology'] ?? '').trim() === 'Y',
+      in_demand: (r['In Demand'] ?? '').trim() === 'Y',
+    }))
+    .filter((r) => r.tool)
+);
+
 const interests = forKnownOccupation(
   readCsv('career_interest_types.csv')
     .filter((r) => r['Scale ID'] === 'OI')
@@ -354,6 +370,7 @@ async function main() {
     'occupation_related',
     'occupation_job_titles',
     'occupation_job_zones',
+    'occupation_technology_skills',
     'occupation_training_experience',
     'occupation_education',
     'occupation_work_styles',
@@ -387,6 +404,7 @@ async function main() {
   await insertBatched('occupation_work_styles', workStyles);
   await insertBatched('occupation_education', education);
   await insertBatched('occupation_training_experience', trainingExperience);
+  await insertBatched('occupation_technology_skills', technologySkills);
   await insertBatched('occupation_job_zones', jobZones);
   await insertBatched('occupation_job_titles', jobTitles);
   await insertBatched('occupation_related', relatedOccupations);

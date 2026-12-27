@@ -66,6 +66,11 @@ export type OccupationProfile = OccupationMatch & {
   coreTasks: string[];
   interests: { riasec_type: string; score: number | null }[];
   jobZone: JobZone | null;
+  // The role-defining TOOLS (O*NET Technology Skills, element 2.E) — what the generic "Skills"
+  // list can't show: a Market Research Analyst's statistical/SQL/analytics software, say. `hot` =
+  // O*NET Hot Technology; `inDemand` = frequently required for this role. Surfaced in-demand/hot
+  // first. Empty for occupations O*NET lists no tools for.
+  technologySkills: { tool: string; category: string | null; hot: boolean; inDemand: boolean }[];
 };
 
 // One rated O*NET attribute (a skill, ability, or work activity) with both scales. `label`
@@ -383,7 +388,7 @@ export async function getOccupationProfile(
   if (occ.error) throw new Error(`getOccupationProfile(occupation): ${occ.error.message}`);
   if (!occ.data) return null;
 
-  const [skills, knowledge, tasks, interests, jz] = await Promise.all([
+  const [skills, knowledge, tasks, interests, jz, techSkills] = await Promise.all([
     supabase
       .from("occupation_skills")
       .select("skill, importance")
@@ -413,9 +418,19 @@ export async function getOccupationProfile(
       )
       .eq("onet_soc_code", code)
       .maybeSingle(),
+    // Technology skills (tools): the in-demand/hot ones first, so the top-N the card shows are
+    // the role-defining tools, not an alphabetical slice of a long tail.
+    supabase
+      .from("occupation_technology_skills")
+      .select("tool, category, hot, in_demand")
+      .eq("onet_soc_code", code)
+      .order("in_demand", { ascending: false })
+      .order("hot", { ascending: false })
+      .order("tool", { ascending: true })
+      .limit(topN),
   ]);
 
-  for (const r of [skills, knowledge, tasks, interests, jz]) {
+  for (const r of [skills, knowledge, tasks, interests, jz, techSkills]) {
     if (r.error) throw new Error(`getOccupationProfile(detail): ${r.error.message}`);
   }
 
@@ -442,6 +457,12 @@ export async function getOccupationProfile(
     coreTasks: (tasks.data ?? []).map((t) => t.task),
     interests: interests.data ?? [],
     jobZone: ref,
+    technologySkills: (techSkills.data ?? []).map((t) => ({
+      tool: t.tool,
+      category: t.category,
+      hot: t.hot,
+      inDemand: t.in_demand,
+    })),
   };
 }
 
