@@ -498,6 +498,14 @@ async function handleInterestMatch(
 const NEAR_MISS_OFFER =
   'STYLE: The exact thing the user named is NOT an occupation in the data. In one or two warm sentences: say that plainly, name that you work from U.S. government job data (O*NET), then OFFER the listed roles as options to consider, for example "the closest I have are X or Y, want either?". If a listed role shows the O*NET title or alias it was found through, you may name it so the substitution is transparent (for example "O*NET lists this under the title \'user experience\'"). Do NOT describe any single role in detail or present it as if it answered their request. Do NOT use em dashes. End by inviting them to pick one or tell you more.';
 
+// F10 "explain, don't override": when a broad query ("all research roles") returns
+// roles scattered across unrelated FIELDS joined only by a generic word, don't present
+// them as one set of near-misses. Explain that the term spans several fields (which are
+// separate careers) and ask which — keeping the roles as honest examples, not dropping
+// them. Lighter touch than hard-filtering, per Val's steer on vague queries.
+const FIELD_SPREAD_OFFER =
+  "STYLE: The listed roles are in DIFFERENT fields and share only a general word from the user's query; they are separate careers, not variations of one role. In one or two warm sentences: say honestly that the term spans several different fields (name a couple of the directions, e.g. medical vs market vs computer-science research), note they are different careers, and ask which area they mean. Offer the listed roles as examples of those different directions, not as the single closest match. Do NOT present them as one set of near-misses. Do NOT use em dashes. End by asking which field, or inviting them to tell you more.";
+
 /**
  * A "modified-alias cousin": a candidate that matched only because an O*NET alias
  * WRAPS the user's query in an extra domain qualifier — query "product manager" →
@@ -531,17 +539,25 @@ async function nearMiss(
   // offer — a weak option still beats a dead-end (S5).
   const curated = matches.filter((m) => !isModifiedAliasCousin(query, m));
   const closest = (curated.length > 0 ? curated : matches).slice(0, 4);
-  const dataBlock = matchesToDataBlock(
-    `No O*NET occupation is titled exactly "${query.trim()}". The closest real occupations are:`,
-    closest,
-    true, // surface each match's O*NET alias for the honest substitution disclosure (F8)
-  );
+
+  // When the offered roles scatter across 3+ O*NET major groups (the SOC prefix, e.g.
+  // 11- / 13- / 15-), the query is a broad term spanning different FIELDS, not one role
+  // ("research" → medical / market / CS / ops). Reframe honestly and ask which field,
+  // instead of presenting them as one set of near-misses (F10). 2 groups is common and
+  // stays the normal offer; 3+ is genuinely scattered.
+  const fieldSpread = new Set(closest.map((m) => m.onet_soc_code.slice(0, 2))).size >= 3;
+  const header = fieldSpread
+    ? `"${query.trim()}" spans several different O*NET fields. Examples across them:`
+    : `No O*NET occupation is titled exactly "${query.trim()}". The closest real occupations are:`;
+  const dataBlock = matchesToDataBlock(header, closest, true); // true: surface the O*NET alias (F8)
   const text = await narrate(
     message,
     dataBlock,
     history,
-    NEAR_MISS_OFFER,
-    "I don't have that exact title in O*NET, but the closest real roles are listed below. Want any of them?",
+    fieldSpread ? FIELD_SPREAD_OFFER : NEAR_MISS_OFFER,
+    fieldSpread
+      ? `"${query.trim()}" covers several different fields in O*NET, and those are separate careers rather than one role. Which area are you thinking of? A few examples are listed below.`
+      : "I don't have that exact title in O*NET, but the closest real roles are listed below. Want any of them?",
   );
   return {
     branch: "no_match",
