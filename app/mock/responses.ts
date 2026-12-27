@@ -35,6 +35,11 @@ const SAMPLE_OCCUPATIONS: CoachResponse = {
           "Assess training needs across teams.",
           "Write and update course materials.",
         ],
+        technologySkills: [
+          { tool: "Learning management system software", hot: true, inDemand: true },
+          { tool: "Microsoft PowerPoint", hot: false, inDemand: true },
+          { tool: "Articulate software", hot: false, inDemand: false },
+        ],
         preparation: "Usually a bachelor's degree plus some related work experience.",
       },
       nextSteps: [
@@ -54,6 +59,12 @@ const SAMPLE_OCCUPATIONS: CoachResponse = {
         skills: ["Writing", "Speaking", "Active Listening", "Coordination"],
         knowledge: ["Communications and Media", "English Language"],
         tasks: ["Draft press releases.", "Coordinate public-facing events."],
+        technologySkills: [
+          { tool: "Google Analytics", hot: true, inDemand: true },
+          { tool: "Hootsuite", hot: true, inDemand: false },
+          { tool: "Adobe Photoshop", hot: false, inDemand: true },
+          { tool: "Cision", hot: false, inDemand: false },
+        ],
         preparation: "Typically a bachelor's degree; a portfolio of writing helps.",
       },
       nextSteps: [

@@ -716,6 +716,23 @@ function OccupationCard({ occ, onChip }: { occ: OccupationBlock; onChip: (q: str
         </section>
       ) : null}
 
+      {occ.detail?.technologySkills?.length ? (
+        <section className="occ-tools">
+          <h3>Tools you&apos;d use</h3>
+          <ul className="tool-chips">
+            {occ.detail.technologySkills.map((t, i) => (
+              <li key={i} className="tool-chip">
+                <span className="tool-name">{t.tool}</span>
+                {t.inDemand ? (
+                  <span className="tool-flag tool-flag--demand">In demand</span>
+                ) : null}
+                {t.hot ? <span className="tool-flag tool-flag--hot">Hot</span> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {hasDetail && (
         <details className="occ-detail">
           <summary>More about this role</summary>
