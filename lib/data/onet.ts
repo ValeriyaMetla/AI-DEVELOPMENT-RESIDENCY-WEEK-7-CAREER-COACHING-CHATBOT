@@ -517,6 +517,8 @@ export async function getTransitionProfile(
  * 3. Occupations ranked by a RIASEC interest (OI score) — powers questions like
  *    "careers for someone who likes working outdoors" (→ Realistic). The service
  *    layer maps the user's words to one of the six RIASEC_TYPES before calling.
+ *    Results carry a fit signal (see matchByInterestHighPoint) so a caller can tell a genuine
+ *    interest match apart from a lexical token collision (findOccupations) and curate accordingly.
  */
 export async function matchByInterest(
   riasecType: RiasecType,
@@ -532,6 +534,7 @@ export async function matchByInterest(
     .select("score, occupations(onet_soc_code, title, description)")
     .eq("riasec_type", riasecType)
     .order("score", { ascending: false })
+    .order("onet_soc_code", { ascending: true }) // Stable tie-break on equal scores.
     .limit(limit);
   if (error) throw new Error(`matchByInterest: ${error.message}`);
 
@@ -542,7 +545,9 @@ export async function matchByInterest(
   const out: OccupationMatch[] = [];
   for (const r of rows) {
     const occ = Array.isArray(r.occupations) ? r.occupations[0] : r.occupations;
-    if (occ) out.push(occ);
+    // A real interest-fit match (top-N by OI score), not a shared-word coincidence: strong, and
+    // disclosed as an interest match so the coach can distinguish it from a lexical near-miss.
+    if (occ) out.push({ ...occ, confidence: "strong", matchedVia: `${riasecType} interest` });
   }
   return out;
 }
@@ -552,6 +557,10 @@ export async function matchByInterest(
  *     career that fits me" than matchByInterest's continuous OI score. Ordered by rank
  *     (1 = First high-point), so occupations for which this interest is most defining come
  *     first. The service layer maps the user's words to one of the six RIASEC_TYPES first.
+ *     Results carry a fit signal: confidence "strong" + matchedVia "<Type> interest". This is the
+ *     interest-fit path the coach should use for interest free-text ("I like building things with
+ *     my hands + outdoors" → Realistic) INSTEAD of the lexical findOccupations, whose keyword
+ *     matching pulls in shared-word collisions (e.g. "building" → building-cleaning/-management).
  */
 export async function matchByInterestHighPoint(
   riasecType: RiasecType,
@@ -567,6 +576,7 @@ export async function matchByInterestHighPoint(
     .select("rank, occupations(onet_soc_code, title, description)")
     .eq("riasec_type", riasecType)
     .order("rank", { ascending: true })
+    .order("onet_soc_code", { ascending: true }) // Stable tie-break: many occupations share rank 1.
     .limit(limit);
   if (error) throw new Error(`matchByInterestHighPoint: ${error.message}`);
 
@@ -577,7 +587,9 @@ export async function matchByInterestHighPoint(
   const out: OccupationMatch[] = [];
   for (const r of rows) {
     const occ = Array.isArray(r.occupations) ? r.occupations[0] : r.occupations;
-    if (occ) out.push(occ);
+    // The type is this occupation's defining (high-point) interest — a genuine fit, not a shared
+    // word. "strong" + disclosed as an interest match, so the coach can curate vs. lexical hits.
+    if (occ) out.push({ ...occ, confidence: "strong", matchedVia: `${riasecType} interest` });
   }
   return out;
 }
