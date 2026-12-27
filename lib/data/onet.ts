@@ -279,6 +279,10 @@ export async function findOccupations(
     .from("occupations")
     .select("onet_soc_code, title, description")
     .ilike("title", pattern)
+    // Stable tie-break: Postgres doesn't guarantee row order, so without this the `.limit()` cap
+    // could keep different rows run-to-run — a non-deterministic draw. Order by code so the same
+    // matches surface every time (matters for a reproducible eval; see matchAltTitles' own sort).
+    .order("onet_soc_code", { ascending: true })
     .limit(limit);
   if (byTitle.error) throw new Error(`findOccupations(title): ${byTitle.error.message}`);
   add(
@@ -296,6 +300,7 @@ export async function findOccupations(
     .from("occupations")
     .select("onet_soc_code, title, description")
     .ilike("description", pattern)
+    .order("onet_soc_code", { ascending: true }) // Stable tie-break (see Tier 1).
     .limit(limit);
   if (byDesc.error) throw new Error(`findOccupations(desc): ${byDesc.error.message}`);
   add(tagMatches(byDesc.data, "weak"));
@@ -326,6 +331,7 @@ export async function findOccupations(
         .from("occupations")
         .select("onet_soc_code, title, description")
         .ilike("title", likeContains(w))
+        .order("onet_soc_code", { ascending: true }) // Stable tie-break (see Tier 1).
         .limit(limit);
       if (byKwTitle.error) throw new Error(`findOccupations(kwTitle): ${byKwTitle.error.message}`);
       // One keyword from a multi-word query matched the title — a partial hit, so weak.
@@ -349,7 +355,8 @@ export async function findOccupations(
     .filter((o) => !seen.has(o.onet_soc_code))
     .map((o) => ({ o, score: fuzzyTitleScore(term, o.title) }))
     .filter((x) => x.score >= 0.35)
-    .sort((a, b) => b.score - a.score)
+    // Code tie-break so equal-score near-misses resolve the same way every run.
+    .sort((a, b) => b.score - a.score || a.o.onet_soc_code.localeCompare(b.o.onet_soc_code))
     .map((x) => x.o);
   // Typo/near-miss fallback — a fuzzy guess, never a confident hit.
   add(tagMatches(fuzzy, "weak"));
