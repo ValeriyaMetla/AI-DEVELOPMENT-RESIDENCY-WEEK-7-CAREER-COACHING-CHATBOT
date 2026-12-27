@@ -65,12 +65,20 @@ test("word-match rank: whole-word (incl. plural) beats a buried substring", () =
 });
 
 test("pins UX queries to the canonical design SOC, via acronym or alias phrase", () => {
-  assert.equal(canonicalSocFor("UX", keywords("UX")), "15-1255.00");
+  // Returns { soc, via } so the caller can disclose the substitution; via is the alias phrase.
+  assert.deepEqual(canonicalSocFor("UX", keywords("UX")), {
+    soc: "15-1255.00",
+    via: "user experience",
+  });
   assert.equal(
-    canonicalSocFor("I'm a teacher looking at UX", keywords("I'm a teacher looking at UX")),
+    canonicalSocFor("I'm a teacher looking at UX", keywords("I'm a teacher looking at UX"))?.soc,
     "15-1255.00",
   );
-  assert.equal(canonicalSocFor("user experience", keywords("user experience")), "15-1255.00");
+  // An alias-phrase hit reports the phrase it matched as `via`.
+  assert.deepEqual(canonicalSocFor("user experience", keywords("user experience")), {
+    soc: "15-1255.00",
+    via: "user experience",
+  });
   assert.equal(canonicalSocFor("data analyst", keywords("data analyst")), null);
   assert.equal(canonicalSocFor("baker", keywords("baker")), null);
 });
