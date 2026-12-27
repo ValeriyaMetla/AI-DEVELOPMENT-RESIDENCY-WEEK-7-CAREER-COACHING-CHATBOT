@@ -751,10 +751,20 @@ async function handleTransition(
     : undefined;
   const stepFlag = jobZoneStepFlag(sourceProfile?.jobZone?.job_zone, targetProfile?.jobZone?.job_zone);
 
+  // F14: the target's role-defining core tasks (the real craft — e.g. measuring, mixing,
+  // setting ovens for a baker). The scorer's transfers/gaps are attribute-level and generic;
+  // these concrete tasks are what the lookup card shows and the transition had been dropping.
+  const targetTasks = (targetProfile?.coreTasks ?? []).slice(0, 5);
+
   // DATA block for grounded narration (facts only — the scorer already computed the sets).
   const dataLines: string[] = [];
   if (source) dataLines.push(`Current role: ${source.title} (${source.onet_soc_code})`);
   dataLines.push(`Target role: ${target.title} (${target.onet_soc_code})`);
+  if (targetTasks.length) {
+    dataLines.push(
+      `What the target role actually does (its defining tasks):\n${targetTasks.map((t) => `- ${t}`).join("\n")}`,
+    );
+  }
   if (transfers.length) {
     dataLines.push(`What transfers (already in the current role): ${transfers.map((t) => t.label).join(", ")}`);
   }
@@ -802,6 +812,7 @@ async function handleTransition(
     roles: source ? [source.title, target.title] : [target.title],
     source: source ? { title: source.title, socCode: source.onet_soc_code } : undefined,
     target: { title: target.title, socCode: target.onet_soc_code },
+    targetTasks: targetTasks.length ? targetTasks : undefined,
     transfers,
     gaps,
     preparation,

@@ -178,6 +178,8 @@ export type CoachResponse =
       branch: "transition";
       source?: OccRef; //       optional if the current role is unresolved
       target: OccRef;
+      targetTasks?: string[]; // target's role-defining core tasks (the real craft) — shown so
+      //                         the move isn't described only in generic work activities (F14)
       transfers: TransferItem[];
       gaps: GapItem[];
       preparation?: Preparation; // omitted → UI hides the prep block
