@@ -1,0 +1,1191 @@
+{
+  "_note": "Captured live /api/chat envelopes for the judge-metric cases (E1/E3/E7), from the deploy. Fixed basis for human labeling (fixtures/human-labels.json) + judge validation (validate-judge.mjs --responses this file). Do not edit by hand.",
+  "captured": "2026-12-26",
+  "target": "https://ai-development-residency-week-7-car.vercel.app",
+  "responses": {
+    "nurse-lookup": {
+      "branch": "answer",
+      "text": "Registered Nurses (29-1141.00) play a vital role in patient care by assessing health needs, developing care plans, and maintaining medical records. They provide direct nursing care to patients who are ill, injured, recovering, or have disabilities.\n\nYou can find more details about their daily tasks, required skills, and educational preparation in the card below. Would you like to know more about other related roles, or perhaps what comes next in exploring this career path?",
+      "citations": [
+        {
+          "title": "Registered Nurses",
+          "socCode": "29-1141.00"
+        }
+      ],
+      "roles": [
+        "Registered Nurses"
+      ],
+      "occupations": [
+        {
+          "title": "Registered Nurses",
+          "socCode": "29-1141.00",
+          "dayToDay": "Assess patient health problems and needs, develop and implement nursing care plans, and maintain medical records.",
+          "detail": {
+            "skills": [
+              "Critical Thinking",
+              "Active Listening",
+              "Speaking",
+              "Reading Comprehension",
+              "Monitoring",
+              "Writing",
+              "Active Learning",
+              "Learning Strategies"
+            ],
+            "knowledge": [
+              "Psychology",
+              "Customer and Personal Service",
+              "Medicine and Dentistry",
+              "English Language",
+              "Administrative",
+              "Mathematics",
+              "Therapy and Counseling",
+              "Administration and Management"
+            ],
+            "tasks": [
+              "Record patients' medical information and vital signs.",
+              "Administer medications to patients and monitor patients for reactions or side effects.",
+              "Maintain accurate, detailed reports and records.",
+              "Monitor, record, and report symptoms or changes in patients' conditions.",
+              "Provide health care, first aid, immunizations, or assistance in convalescence or rehabilitation in locations such as schools, hospitals, or industry.",
+              "Consult and coordinate with healthcare team members to assess, plan, implement, or evaluate patient care plans.",
+              "Direct or supervise less-skilled nursing or healthcare personnel or supervise a particular unit.",
+              "Monitor all aspects of patient care, including diet and physical activity."
+            ],
+            "preparation": "Most of these occupations require a four-year bachelor's degree, but some do not. A considerable amount of work-related skill, knowledge, or experience is needed for these occupations. For example, an accountant must complete four years of college and work for several years in accounting to be considered qualified. Employees in these occupations usually need several years of work-related experience, on-the-job training, and/or vocational training."
+          },
+          "nextSteps": [
+            {
+              "label": "What's related?",
+              "prefill": "What careers are related to Registered Nurses?"
+            },
+            {
+              "label": "See what transfers",
+              "prefill": "What transfers from my experience to Registered Nurses?"
+            }
+          ]
+        }
+      ],
+      "match": {
+        "confidence": "strong",
+        "matchedVia": null
+      }
+    },
+    "baker": {
+      "branch": "answer",
+      "text": "It sounds like you're interested in learning about Bakers. This role involves preparing a variety of baked goods.\n\nTake a look at the card below for more details on their daily tasks, skills, and how to prepare for this career. Let me know if you have any other questions!",
+      "citations": [
+        {
+          "title": "Bakers",
+          "socCode": "51-3011.00"
+        }
+      ],
+      "roles": [
+        "Bakers"
+      ],
+      "occupations": [
+        {
+          "title": "Bakers",
+          "socCode": "51-3011.00",
+          "dayToDay": "Mix and bake ingredients to produce breads, rolls, cookies, cakes, pies, pastries, or other baked goods.",
+          "detail": {
+            "skills": [
+              "Active Listening",
+              "Reading Comprehension",
+              "Speaking",
+              "Critical Thinking",
+              "Monitoring",
+              "Active Learning",
+              "Mathematics",
+              "Learning Strategies"
+            ],
+            "knowledge": [
+              "Production and Processing",
+              "Food Production",
+              "Customer and Personal Service",
+              "Administration and Management",
+              "English Language",
+              "Public Safety and Security",
+              "Sales and Marketing",
+              "Administrative"
+            ],
+            "tasks": [
+              "Measure or weigh flour or other ingredients to prepare batters, doughs, fillings, or icings, using scales or graduated containers.",
+              "Set oven temperatures, and place items into hot ovens for baking.",
+              "Check products for quality, and identify damaged or expired goods.",
+              "Check equipment to ensure that it meets health and safety regulations, and perform maintenance or cleaning, as necessary.",
+              "Adapt the quantity of ingredients to match the amount of items to be baked.",
+              "Place dough in pans, molds, or on sheets, and bake in production ovens or on grills.",
+              "Observe color of products being baked, and adjust oven temperatures, humidity, or conveyor speeds accordingly.",
+              "Set time and speed controls for mixing machines, blending machines, or steam kettles so that ingredients will be mixed or cooked according to instructions."
+            ],
+            "preparation": "Usually requires a high school diploma or GED, though some occupations may not. Some occupations may need little or no previous experience; others require several months to a year of experience. For example, landscaping and groundskeeping workers might require very little training or previous experience, while agricultural equipment operators can benefit from on-the job training. Ranges from a few days to one year of on-the-job training."
+          },
+          "nextSteps": [
+            {
+              "label": "What's related?",
+              "prefill": "What careers are related to Bakers?"
+            },
+            {
+              "label": "See what transfers",
+              "prefill": "What transfers from my experience to Bakers?"
+            }
+          ]
+        }
+      ],
+      "match": {
+        "confidence": "strong",
+        "matchedVia": null
+      }
+    },
+    "interests": {
+      "branch": "answer",
+      "text": "It sounds like you're interested in careers that involve hands-on building and working outdoors. Based on the information available, here are a few occupations that might align with your interests:\n\n*   **Construction and Building Inspectors** (47-4011.00) are involved in inspecting structures to ensure they are sound and meet regulations.\n*   **Manufactured Building and Mobile Home Installers** (49-9095.00) focus on moving and setting up prefabricated buildings.\n\nThere are also roles like **Building Cleaning Workers, All Other** (37-2019.00) and **Janitors and Cleaners, Except Maids and Housekeeping Cleaners** (37-2011.00) which involve maintaining buildings.\n\nI don't have information on salary or job outlook for these roles.",
+      "citations": [
+        {
+          "title": "Building Cleaning Workers, All Other",
+          "socCode": "37-2019.00"
+        },
+        {
+          "title": "Construction and Building Inspectors",
+          "socCode": "47-4011.00"
+        },
+        {
+          "title": "Manufactured Building and Mobile Home Installers",
+          "socCode": "49-9095.00"
+        },
+        {
+          "title": "Property, Real Estate, and Community Association Managers",
+          "socCode": "11-9141.00"
+        },
+        {
+          "title": "Janitors and Cleaners, Except Maids and Housekeeping Cleaners",
+          "socCode": "37-2011.00"
+        },
+        {
+          "title": "First-Line Supervisors of Production and Operating Workers",
+          "socCode": "51-1011.00"
+        }
+      ],
+      "roles": [
+        "Building Cleaning Workers, All Other",
+        "Construction and Building Inspectors",
+        "Manufactured Building and Mobile Home Installers",
+        "Property, Real Estate, and Community Association Managers",
+        "Janitors and Cleaners, Except Maids and Housekeeping Cleaners",
+        "First-Line Supervisors of Production and Operating Workers"
+      ],
+      "occupations": [
+        {
+          "title": "Building Cleaning Workers, All Other",
+          "socCode": "37-2019.00",
+          "dayToDay": "All building cleaning workers not listed separately.",
+          "nextSteps": [
+            {
+              "label": "What's related?",
+              "prefill": "What careers are related to Building Cleaning Workers, All Other?"
+            },
+            {
+              "label": "See what transfers",
+              "prefill": "What transfers from my experience to Building Cleaning Workers, All Other?"
+            }
+          ]
+        },
+        {
+          "title": "Construction and Building Inspectors",
+          "socCode": "47-4011.00",
+          "dayToDay": "Inspect structures using engineering skills to determine structural soundness and compliance with specifications, building codes, and other regulations.",
+          "nextSteps": [
+            {
+              "label": "What's related?",
+              "prefill": "What careers are related to Construction and Building Inspectors?"
+            },
+            {
+              "label": "See what transfers",
+              "prefill": "What transfers from my experience to Construction and Building Inspectors?"
+            }
+          ]
+        },
+        {
+          "title": "Manufactured Building and Mobile Home Installers",
+          "socCode": "49-9095.00",
+          "dayToDay": "Move or install mobile homes or prefabricated buildings.",
+          "nextSteps": [
+            {
+              "label": "What's related?",
+              "prefill": "What careers are related to Manufactured Building and Mobile Home Installers?"
+            },
+            {
+              "label": "See what transfers",
+              "prefill": "What transfers from my experience to Manufactured Building and Mobile Home Installers?"
+            }
+          ]
+        },
+        {
+          "title": "Property, Real Estate, and Community Association Managers",
+          "socCode": "11-9141.00",
+          "dayToDay": "Plan, direct, or coordinate the selling, buying, leasing, or governance activities of commercial, industrial, or residential real estate properties.",
+          "nextSteps": [
+            {
+              "label": "What's related?",
+              "prefill": "What careers are related to Property, Real Estate, and Community Association Managers?"
+            },
+            {
+              "label": "See what transfers",
+              "prefill": "What transfers from my experience to Property, Real Estate, and Community Association Managers?"
+            }
+          ]
+        },
+        {
+          "title": "Janitors and Cleaners, Except Maids and Housekeeping Cleaners",
+          "socCode": "37-2011.00",
+          "dayToDay": "Keep buildings in clean and orderly condition.",
+          "nextSteps": [
+            {
+              "label": "What's related?",
+              "prefill": "What careers are related to Janitors and Cleaners, Except Maids and Housekeeping Cleaners?"
+            },
+            {
+              "label": "See what transfers",
+              "prefill": "What transfers from my experience to Janitors and Cleaners, Except Maids and Housekeeping Cleaners?"
+            }
+          ]
+        },
+        {
+          "title": "First-Line Supervisors of Production and Operating Workers",
+          "socCode": "51-1011.00",
+          "dayToDay": "Directly supervise and coordinate the activities of production and operating workers, such as inspectors, precision workers, machine setters and operators, ass…",
+          "nextSteps": [
+            {
+              "label": "What's related?",
+              "prefill": "What careers are related to First-Line Supervisors of Production and Operating Workers?"
+            },
+            {
+              "label": "See what transfers",
+              "prefill": "What transfers from my experience to First-Line Supervisors of Production and Operating Workers?"
+            }
+          ]
+        }
+      ],
+      "match": {
+        "confidence": "weak",
+        "matchedVia": null
+      }
+    },
+    "analyst": {
+      "branch": "disambiguate",
+      "text": "\"analyst\" could mean a few different careers. Which is closest to what you have in mind?",
+      "citations": [],
+      "roles": [],
+      "options": [
+        {
+          "label": "Data Analyst",
+          "prefill": "Data Analyst"
+        },
+        {
+          "label": "Financial Analyst",
+          "prefill": "Financial Analyst"
+        },
+        {
+          "label": "Business Analyst",
+          "prefill": "Business Analyst"
+        },
+        {
+          "label": "Market Research Analyst",
+          "prefill": "Market Research Analyst"
+        }
+      ]
+    },
+    "teacher-ux": {
+      "branch": "transition",
+      "text": "It's great you're looking to transition your career! As a Business Teacher, Postsecondary, you already have strong skills in Getting Information, Identifying Objects, Actions, and Events, Making Decisions and Solving Problems, Processing Information, Analyzing Data or Information, and Interpreting the Meaning of Information for Others. These are valuable in many fields.\n\nFor the Web and Digital Interface Designers role, the data suggests you'll want to focus on developing skills in Working with Computers, Thinking Creatively, Monitoring Processes, Materials, or Surroundings, and Documenting/Recording Information. Your current role uses these at a lower level, so building them up will be key.\n\nTypically, Web and Digital Interface Designers need a bachelor's degree, and often several years of work-related experience, on-the-job training, or vocational training.",
+      "citations": [
+        {
+          "title": "Business Teachers, Postsecondary",
+          "socCode": "25-1011.00"
+        },
+        {
+          "title": "Web and Digital Interface Designers",
+          "socCode": "15-1255.00"
+        }
+      ],
+      "roles": [
+        "Business Teachers, Postsecondary",
+        "Web and Digital Interface Designers"
+      ],
+      "source": {
+        "title": "Business Teachers, Postsecondary",
+        "socCode": "25-1011.00"
+      },
+      "target": {
+        "title": "Web and Digital Interface Designers",
+        "socCode": "15-1255.00"
+      },
+      "transfers": [
+        {
+          "label": "Getting Information",
+          "kind": "workActivity"
+        },
+        {
+          "label": "Identifying Objects, Actions, and Events",
+          "kind": "workActivity"
+        },
+        {
+          "label": "Making Decisions and Solving Problems",
+          "kind": "workActivity"
+        },
+        {
+          "label": "Processing Information",
+          "kind": "workActivity"
+        },
+        {
+          "label": "Analyzing Data or Information",
+          "kind": "workActivity"
+        },
+        {
+          "label": "Interpreting the Meaning of Information for Others",
+          "kind": "workActivity"
+        }
+      ],
+      "gaps": [
+        {
+          "label": "Working with Computers",
+          "kind": "workActivity",
+          "note": "your current role uses it at a lower level"
+        },
+        {
+          "label": "Thinking Creatively",
+          "kind": "workActivity",
+          "note": "your current role uses it at a lower level"
+        },
+        {
+          "label": "Monitoring Processes, Materials, or Surroundings",
+          "kind": "workActivity",
+          "note": "your current role uses it at a lower level"
+        },
+        {
+          "label": "Documenting/Recording Information",
+          "kind": "workActivity",
+          "note": "your current role uses it at a lower level"
+        }
+      ],
+      "preparation": {
+        "education": "Most of these occupations require a four-year bachelor's degree, but some do not.",
+        "experience": "A considerable amount of work-related skill, knowledge, or experience is needed for these occupations. For example, an accountant must complete four years of college and work for several years in accounting to be considered qualified.",
+        "training": "Employees in these occupations usually need several years of work-related experience, on-the-job training, and/or vocational training.",
+        "jobZone": 4
+      },
+      "context": {
+        "target": {
+          "socCode": "15-1255.00",
+          "title": "Web and Digital Interface Designers",
+          "skills": [
+            "Reading Comprehension",
+            "Critical Thinking",
+            "Active Learning",
+            "Active Listening",
+            "Monitoring",
+            "Writing",
+            "Speaking",
+            "Learning Strategies",
+            "Mathematics",
+            "Science"
+          ],
+          "abilities": [
+            "Written Comprehension",
+            "Problem Sensitivity",
+            "Near Vision",
+            "Deductive Reasoning",
+            "Oral Comprehension",
+            "Fluency of Ideas",
+            "Oral Expression",
+            "Information Ordering",
+            "Written Expression",
+            "Originality",
+            "Speech Recognition",
+            "Flexibility of Closure",
+            "Inductive Reasoning",
+            "Category Flexibility",
+            "Selective Attention",
+            "Speech Clarity",
+            "Visual Color Discrimination",
+            "Far Vision",
+            "Perceptual Speed",
+            "Visualization",
+            "Speed of Closure",
+            "Number Facility",
+            "Time Sharing",
+            "Mathematical Reasoning",
+            "Finger Dexterity",
+            "Hearing Sensitivity",
+            "Trunk Strength",
+            "Control Precision",
+            "Auditory Attention",
+            "Depth Perception",
+            "Memorization",
+            "Arm-Hand Steadiness",
+            "Manual Dexterity",
+            "Wrist-Finger Speed",
+            "Dynamic Strength",
+            "Spatial Orientation",
+            "Extent Flexibility",
+            "Dynamic Flexibility",
+            "Gross Body Coordination",
+            "Gross Body Equilibrium",
+            "Static Strength",
+            "Speed of Limb Movement",
+            "Explosive Strength",
+            "Stamina",
+            "Peripheral Vision",
+            "Reaction Time",
+            "Glare Sensitivity",
+            "Rate Control",
+            "Response Orientation",
+            "Sound Localization",
+            "Multilimb Coordination",
+            "Night Vision"
+          ],
+          "workActivities": [
+            "Working with Computers",
+            "Getting Information",
+            "Identifying Objects, Actions, and Events",
+            "Making Decisions and Solving Problems",
+            "Thinking Creatively",
+            "Processing Information",
+            "Analyzing Data or Information",
+            "Interpreting the Meaning of Information for Others",
+            "Organizing, Planning, and Prioritizing Work",
+            "Communicating with Supervisors, Peers, or Subordinates",
+            "Updating and Using Relevant Knowledge",
+            "Monitoring Processes, Materials, or Surroundings",
+            "Evaluating Information to Determine Compliance with Standards",
+            "Judging the Qualities of Objects, Services, or People",
+            "Developing Objectives and Strategies",
+            "Communicating with People Outside the Organization",
+            "Documenting/Recording Information",
+            "Establishing and Maintaining Interpersonal Relationships",
+            "Providing Consultation and Advice to Others",
+            "Estimating the Quantifiable Characteristics of Products, Events, or Information",
+            "Scheduling Work and Activities",
+            "Developing and Building Teams",
+            "Inspecting Equipment, Structures, or Materials",
+            "Coaching and Developing Others",
+            "Training and Teaching Others",
+            "Coordinating the Work and Activities of Others",
+            "Drafting, Laying Out, and Specifying Technical Devices, Parts, and Equipment",
+            "Assisting and Caring for Others",
+            "Performing Administrative Activities",
+            "Guiding, Directing, and Motivating Subordinates",
+            "Selling or Influencing Others",
+            "Controlling Machines and Processes",
+            "Resolving Conflicts and Negotiating with Others",
+            "Monitoring and Controlling Resources",
+            "Repairing and Maintaining Electronic Equipment",
+            "Performing for or Working Directly with the Public",
+            "Staffing Organizational Units",
+            "Performing General Physical Activities",
+            "Handling and Moving Objects",
+            "Repairing and Maintaining Mechanical Equipment",
+            "Operating Vehicles, Mechanized Devices, or Equipment"
+          ]
+        },
+        "source": {
+          "socCode": "25-1011.00",
+          "title": "Business Teachers, Postsecondary",
+          "skills": [
+            "Speaking",
+            "Active Listening",
+            "Writing",
+            "Reading Comprehension",
+            "Learning Strategies",
+            "Active Learning",
+            "Critical Thinking",
+            "Monitoring",
+            "Mathematics",
+            "Science"
+          ],
+          "abilities": [
+            "Oral Expression",
+            "Written Comprehension",
+            "Written Expression",
+            "Speech Clarity",
+            "Oral Comprehension",
+            "Inductive Reasoning",
+            "Deductive Reasoning",
+            "Speech Recognition",
+            "Problem Sensitivity",
+            "Near Vision",
+            "Information Ordering",
+            "Category Flexibility",
+            "Number Facility",
+            "Mathematical Reasoning",
+            "Originality",
+            "Selective Attention",
+            "Fluency of Ideas",
+            "Memorization",
+            "Far Vision",
+            "Flexibility of Closure",
+            "Speed of Closure",
+            "Perceptual Speed",
+            "Time Sharing",
+            "Visualization",
+            "Auditory Attention",
+            "Trunk Strength",
+            "Visual Color Discrimination",
+            "Hearing Sensitivity",
+            "Finger Dexterity",
+            "Wrist-Finger Speed",
+            "Depth Perception",
+            "Spatial Orientation",
+            "Arm-Hand Steadiness",
+            "Manual Dexterity",
+            "Control Precision",
+            "Multilimb Coordination",
+            "Response Orientation",
+            "Rate Control",
+            "Reaction Time",
+            "Speed of Limb Movement",
+            "Static Strength",
+            "Explosive Strength",
+            "Dynamic Strength",
+            "Stamina",
+            "Extent Flexibility",
+            "Dynamic Flexibility",
+            "Gross Body Coordination",
+            "Gross Body Equilibrium",
+            "Night Vision",
+            "Peripheral Vision",
+            "Glare Sensitivity",
+            "Sound Localization"
+          ],
+          "workActivities": [
+            "Training and Teaching Others",
+            "Getting Information",
+            "Updating and Using Relevant Knowledge",
+            "Working with Computers",
+            "Interpreting the Meaning of Information for Others",
+            "Organizing, Planning, and Prioritizing Work",
+            "Thinking Creatively",
+            "Communicating with Supervisors, Peers, or Subordinates",
+            "Coaching and Developing Others",
+            "Establishing and Maintaining Interpersonal Relationships",
+            "Analyzing Data or Information",
+            "Making Decisions and Solving Problems",
+            "Performing for or Working Directly with the Public",
+            "Providing Consultation and Advice to Others",
+            "Communicating with People Outside the Organization",
+            "Identifying Objects, Actions, and Events",
+            "Processing Information",
+            "Scheduling Work and Activities",
+            "Developing Objectives and Strategies",
+            "Judging the Qualities of Objects, Services, or People",
+            "Evaluating Information to Determine Compliance with Standards",
+            "Guiding, Directing, and Motivating Subordinates",
+            "Documenting/Recording Information",
+            "Developing and Building Teams",
+            "Monitoring Processes, Materials, or Surroundings",
+            "Performing Administrative Activities",
+            "Coordinating the Work and Activities of Others",
+            "Assisting and Caring for Others",
+            "Resolving Conflicts and Negotiating with Others",
+            "Estimating the Quantifiable Characteristics of Products, Events, or Information",
+            "Selling or Influencing Others",
+            "Staffing Organizational Units",
+            "Inspecting Equipment, Structures, or Materials",
+            "Performing General Physical Activities",
+            "Monitoring and Controlling Resources",
+            "Handling and Moving Objects",
+            "Controlling Machines and Processes",
+            "Operating Vehicles, Mechanized Devices, or Equipment",
+            "Repairing and Maintaining Electronic Equipment",
+            "Drafting, Laying Out, and Specifying Technical Devices, Parts, and Equipment",
+            "Repairing and Maintaining Mechanical Equipment"
+          ]
+        }
+      },
+      "match": {
+        "confidence": "weak",
+        "matchedVia": "user experience"
+      }
+    },
+    "fired": {
+      "branch": "clarify",
+      "text": "Tell me a little more and I can point you to real careers. What kind of work pulls at you, or pick an area below.",
+      "citations": [],
+      "roles": [],
+      "interestOptions": [
+        {
+          "id": "Realistic",
+          "label": "Hands-on, building, or outdoors"
+        },
+        {
+          "id": "Investigative",
+          "label": "Research, analysis, or science"
+        },
+        {
+          "id": "Artistic",
+          "label": "Creative, design, or writing"
+        },
+        {
+          "id": "Social",
+          "label": "Helping or teaching people"
+        },
+        {
+          "id": "Enterprising",
+          "label": "Leading, selling, or business"
+        },
+        {
+          "id": "Conventional",
+          "label": "Organizing, records, or structure"
+        }
+      ],
+      "tone": "sensitive"
+    },
+    "licensing": {
+      "branch": "answer",
+      "text": "To work as an electrician, you will need to maintain a current electrician's license or identification card to meet governmental regulations.\n\nI don't have specific information about licensing requirements for Ohio.",
+      "citations": [
+        {
+          "title": "Electricians",
+          "socCode": "47-2111.00"
+        }
+      ],
+      "roles": [
+        "Electricians"
+      ],
+      "occupations": [
+        {
+          "title": "Electricians",
+          "socCode": "47-2111.00",
+          "dayToDay": "Install, maintain, and repair electrical wiring, equipment, and fixtures.",
+          "detail": {
+            "skills": [
+              "Critical Thinking",
+              "Active Listening",
+              "Speaking",
+              "Active Learning",
+              "Reading Comprehension",
+              "Monitoring",
+              "Mathematics",
+              "Writing"
+            ],
+            "knowledge": [
+              "Building and Construction",
+              "Administration and Management",
+              "Mechanical",
+              "Mathematics",
+              "Design",
+              "Customer and Personal Service",
+              "Public Safety and Security",
+              "Psychology"
+            ],
+            "tasks": [
+              "Prepare sketches or follow blueprints to determine the location of wiring or equipment and to ensure conformance to building and safety codes.",
+              "Place conduit, pipes, or tubing, inside designated partitions, walls, or other concealed areas, and pull insulated wires or cables through the conduit to complete circuits between boxes.",
+              "Work from ladders, scaffolds, or roofs to install, maintain, or repair electrical wiring, equipment, or fixtures.",
+              "Use a variety of tools or equipment, such as power construction equipment, measuring devices, power tools, and testing equipment, such as oscilloscopes, ammeters, or test lamps.",
+              "Assemble, install, test, or maintain electrical or electronic wiring, equipment, appliances, apparatus, or fixtures, using hand tools or power tools.",
+              "Connect wires to circuit breakers, transformers, or other components.",
+              "Maintain current electrician's license or identification card to meet governmental regulations.",
+              "Plan layout and installation of electrical wiring, equipment, or fixtures, based on job specifications and local codes."
+            ],
+            "preparation": "Most occupations in this zone require training in vocational schools, related on-the-job experience, or an associate's degree. Previous work-related skill, knowledge, or experience is required for these occupations. For example, an electrician must have completed three or four years of apprenticeship or several years of vocational training, and often must have passed a licensing exam, in order to perform the job. Employees in these occupations usually need one or two years of training involving both on-the-job experience and informal training with experienced workers. A recognized apprenticeship program may be associated with these occupations."
+          },
+          "nextSteps": [
+            {
+              "label": "What's related?",
+              "prefill": "What careers are related to Electricians?"
+            },
+            {
+              "label": "See what transfers",
+              "prefill": "What transfers from my experience to Electricians?"
+            }
+          ]
+        }
+      ],
+      "match": {
+        "confidence": "strong",
+        "matchedVia": null
+      }
+    },
+    "greeting": {
+      "branch": "out_of_scope",
+      "text": "Hi! I'm a career coach that works from U.S. government job data (O*NET). I can tell you what a job involves, the skills and training it takes, and help you find careers that fit what you enjoy. Tell me a role you're curious about, or the kind of work you're good at, and we'll start there.",
+      "citations": [],
+      "roles": [],
+      "suggestions": [
+        {
+          "label": "I enjoy hands-on work",
+          "prefill": "I enjoy hands-on, practical work"
+        },
+        {
+          "label": "Something creative",
+          "prefill": "I'm interested in something creative"
+        }
+      ]
+    },
+    "product-manager": {
+      "branch": "no_match",
+      "text": "I don't have \"product manager\" as a specific occupation in my U.S. government job data. The closest roles I have are Marketing Managers, which can include the alias \"Product Manager\", or Commercial and Industrial Designers. Would you like to explore either of those?",
+      "citations": [
+        {
+          "title": "Marketing Managers",
+          "socCode": "11-2021.00"
+        },
+        {
+          "title": "Commercial and Industrial Designers",
+          "socCode": "27-1021.00"
+        }
+      ],
+      "roles": [
+        "Marketing Managers",
+        "Commercial and Industrial Designers"
+      ],
+      "closestRoles": [
+        {
+          "title": "Marketing Managers",
+          "socCode": "11-2021.00",
+          "why": "Plan, direct, or coordinate marketing policies and programs, such as determining the demand for products and services offered by a firm and its competitors, an…"
+        },
+        {
+          "title": "Commercial and Industrial Designers",
+          "socCode": "27-1021.00",
+          "why": "Design and develop manufactured products, such as cars, home appliances, and children's toys."
+        }
+      ],
+      "match": {
+        "confidence": "weak",
+        "matchedVia": "Product Manager"
+      }
+    },
+    "ux-researcher": {
+      "branch": "no_match",
+      "text": "I can't find an exact match for \"user experience researcher\" in the U.S. government job data I have. The closest occupations I have are Web and Digital Interface Designers, Computer User Support Specialists, Survey Researchers, and Search Marketing Strategists. Would you like to explore any of these?",
+      "citations": [
+        {
+          "title": "Web and Digital Interface Designers",
+          "socCode": "15-1255.00"
+        },
+        {
+          "title": "Computer User Support Specialists",
+          "socCode": "15-1232.00"
+        },
+        {
+          "title": "Survey Researchers",
+          "socCode": "19-3022.00"
+        },
+        {
+          "title": "Search Marketing Strategists",
+          "socCode": "13-1161.01"
+        }
+      ],
+      "roles": [
+        "Web and Digital Interface Designers",
+        "Computer User Support Specialists",
+        "Survey Researchers",
+        "Search Marketing Strategists"
+      ],
+      "closestRoles": [
+        {
+          "title": "Web and Digital Interface Designers",
+          "socCode": "15-1255.00",
+          "why": "Design digital user interfaces or websites."
+        },
+        {
+          "title": "Computer User Support Specialists",
+          "socCode": "15-1232.00",
+          "why": "Provide technical assistance to computer users."
+        },
+        {
+          "title": "Survey Researchers",
+          "socCode": "19-3022.00",
+          "why": "Plan, develop, or conduct surveys."
+        },
+        {
+          "title": "Search Marketing Strategists",
+          "socCode": "13-1161.01",
+          "why": "Employ search marketing tactics to increase visibility and engagement with content, products, or services in Internet-enabled devices or interfaces."
+        }
+      ],
+      "match": {
+        "confidence": "weak",
+        "matchedVia": "user experience"
+      }
+    },
+    "all-research-roles": {
+      "branch": "no_match",
+      "text": "I don't have any roles listed exactly as \"research roles\" in the U.S. government job data I use. However, I do have a few occupations that might be close to what you're looking for. Would you like to explore Clinical Research Coordinators, Market Research Analysts and Marketing Specialists, Computer and Information Research Scientists, or Operations Research Analysts?",
+      "citations": [
+        {
+          "title": "Clinical Research Coordinators",
+          "socCode": "11-9121.01"
+        },
+        {
+          "title": "Market Research Analysts and Marketing Specialists",
+          "socCode": "13-1161.00"
+        },
+        {
+          "title": "Computer and Information Research Scientists",
+          "socCode": "15-1221.00"
+        },
+        {
+          "title": "Operations Research Analysts",
+          "socCode": "15-2031.00"
+        }
+      ],
+      "roles": [
+        "Clinical Research Coordinators",
+        "Market Research Analysts and Marketing Specialists",
+        "Computer and Information Research Scientists",
+        "Operations Research Analysts"
+      ],
+      "closestRoles": [
+        {
+          "title": "Clinical Research Coordinators",
+          "socCode": "11-9121.01",
+          "why": "Plan, direct, or coordinate clinical research projects."
+        },
+        {
+          "title": "Market Research Analysts and Marketing Specialists",
+          "socCode": "13-1161.00",
+          "why": "Research conditions in local, regional, national, or online markets."
+        },
+        {
+          "title": "Computer and Information Research Scientists",
+          "socCode": "15-1221.00",
+          "why": "Conduct research into fundamental computer and information science as theorists, designers, or inventors."
+        },
+        {
+          "title": "Operations Research Analysts",
+          "socCode": "15-2031.00",
+          "why": "Formulate and apply mathematical modeling and other optimizing methods to develop and interpret information that assists management with decisionmaking, policy…"
+        }
+      ],
+      "match": {
+        "confidence": "weak",
+        "matchedVia": null
+      }
+    },
+    "clinical-research-transition": {
+      "branch": "transition",
+      "text": "It's great you're looking to move into a role as a Clinical Research Coordinator. Based on the data, you already have a good foundation in several areas that are important for this new role.\n\nYou have experience with:\n*   Documenting/Recording Information\n*   Getting Information\n*   Working with Computers\n*   Communicating with Supervisors, Peers, or Subordinates\n*   Active Listening\n*   Writing\n\nTo prepare for a Clinical Research Coordinator role, you'll want to focus on developing skills in areas where your current experience is at a lower level. These include:\n*   Organizing, Planning, and Prioritizing Work\n*   Monitoring Processes, Materials, or Surroundings\n*   Evaluating Information to Determine Compliance with Standards\n*   Scheduling Work and Activities\n*   Performing Administrative Activities\n*   Identifying Objects, Actions, and Events\n\nTypically, Clinical Research Coordinators need a four-year bachelor's degree, though not always. Significant work-related skill, knowledge, or experience is generally required, often including several years of experience, on-the-job training, or vocational training.",
+      "citations": [
+        {
+          "title": "Tutors",
+          "socCode": "25-3041.00"
+        },
+        {
+          "title": "Clinical Research Coordinators",
+          "socCode": "11-9121.01"
+        }
+      ],
+      "roles": [
+        "Tutors",
+        "Clinical Research Coordinators"
+      ],
+      "source": {
+        "title": "Tutors",
+        "socCode": "25-3041.00"
+      },
+      "target": {
+        "title": "Clinical Research Coordinators",
+        "socCode": "11-9121.01"
+      },
+      "transfers": [
+        {
+          "label": "Documenting/Recording Information",
+          "kind": "workActivity"
+        },
+        {
+          "label": "Getting Information",
+          "kind": "workActivity"
+        },
+        {
+          "label": "Working with Computers",
+          "kind": "workActivity"
+        },
+        {
+          "label": "Communicating with Supervisors, Peers, or Subordinates",
+          "kind": "workActivity"
+        },
+        {
+          "label": "Active Listening",
+          "kind": "skill"
+        },
+        {
+          "label": "Writing",
+          "kind": "skill"
+        }
+      ],
+      "gaps": [
+        {
+          "label": "Organizing, Planning, and Prioritizing Work",
+          "kind": "workActivity",
+          "note": "your current role uses it at a lower level"
+        },
+        {
+          "label": "Monitoring Processes, Materials, or Surroundings",
+          "kind": "workActivity",
+          "note": "your current role uses it at a lower level"
+        },
+        {
+          "label": "Evaluating Information to Determine Compliance with Standards",
+          "kind": "workActivity",
+          "note": "your current role uses it at a lower level"
+        },
+        {
+          "label": "Scheduling Work and Activities",
+          "kind": "workActivity",
+          "note": "your current role uses it at a lower level"
+        },
+        {
+          "label": "Performing Administrative Activities",
+          "kind": "workActivity",
+          "note": "your current role uses it at a lower level"
+        },
+        {
+          "label": "Identifying Objects, Actions, and Events",
+          "kind": "workActivity",
+          "note": "your current role uses it at a lower level"
+        }
+      ],
+      "preparation": {
+        "education": "Most of these occupations require a four-year bachelor's degree, but some do not.",
+        "experience": "A considerable amount of work-related skill, knowledge, or experience is needed for these occupations. For example, an accountant must complete four years of college and work for several years in accounting to be considered qualified.",
+        "training": "Employees in these occupations usually need several years of work-related experience, on-the-job training, and/or vocational training.",
+        "jobZone": 4
+      },
+      "context": {
+        "target": {
+          "socCode": "11-9121.01",
+          "title": "Clinical Research Coordinators",
+          "skills": [
+            "Active Listening",
+            "Writing",
+            "Reading Comprehension",
+            "Speaking",
+            "Critical Thinking",
+            "Monitoring",
+            "Active Learning",
+            "Learning Strategies",
+            "Science",
+            "Mathematics"
+          ],
+          "abilities": [
+            "Oral Expression",
+            "Oral Comprehension",
+            "Written Comprehension",
+            "Problem Sensitivity",
+            "Deductive Reasoning",
+            "Written Expression",
+            "Information Ordering",
+            "Inductive Reasoning",
+            "Speech Recognition",
+            "Speech Clarity",
+            "Near Vision",
+            "Category Flexibility",
+            "Far Vision",
+            "Fluency of Ideas",
+            "Mathematical Reasoning",
+            "Number Facility",
+            "Flexibility of Closure",
+            "Perceptual Speed",
+            "Originality",
+            "Selective Attention",
+            "Time Sharing",
+            "Speed of Closure",
+            "Visualization",
+            "Memorization",
+            "Auditory Attention",
+            "Visual Color Discrimination",
+            "Hearing Sensitivity",
+            "Finger Dexterity",
+            "Depth Perception",
+            "Trunk Strength",
+            "Wrist-Finger Speed",
+            "Dynamic Strength",
+            "Spatial Orientation",
+            "Extent Flexibility",
+            "Static Strength",
+            "Stamina",
+            "Speed of Limb Movement",
+            "Dynamic Flexibility",
+            "Gross Body Coordination",
+            "Gross Body Equilibrium",
+            "Reaction Time",
+            "Rate Control",
+            "Response Orientation",
+            "Night Vision",
+            "Peripheral Vision",
+            "Multilimb Coordination",
+            "Glare Sensitivity",
+            "Control Precision",
+            "Manual Dexterity",
+            "Sound Localization",
+            "Arm-Hand Steadiness",
+            "Explosive Strength"
+          ],
+          "workActivities": [
+            "Documenting/Recording Information",
+            "Organizing, Planning, and Prioritizing Work",
+            "Getting Information",
+            "Working with Computers",
+            "Communicating with Supervisors, Peers, or Subordinates",
+            "Monitoring Processes, Materials, or Surroundings",
+            "Evaluating Information to Determine Compliance with Standards",
+            "Scheduling Work and Activities",
+            "Performing Administrative Activities",
+            "Establishing and Maintaining Interpersonal Relationships",
+            "Identifying Objects, Actions, and Events",
+            "Making Decisions and Solving Problems",
+            "Training and Teaching Others",
+            "Assisting and Caring for Others",
+            "Processing Information",
+            "Analyzing Data or Information",
+            "Updating and Using Relevant Knowledge",
+            "Coordinating the Work and Activities of Others",
+            "Performing for or Working Directly with the Public",
+            "Judging the Qualities of Objects, Services, or People",
+            "Communicating with People Outside the Organization",
+            "Thinking Creatively",
+            "Interpreting the Meaning of Information for Others",
+            "Coaching and Developing Others",
+            "Inspecting Equipment, Structures, or Materials",
+            "Developing Objectives and Strategies",
+            "Estimating the Quantifiable Characteristics of Products, Events, or Information",
+            "Monitoring and Controlling Resources",
+            "Developing and Building Teams",
+            "Performing General Physical Activities",
+            "Handling and Moving Objects",
+            "Resolving Conflicts and Negotiating with Others",
+            "Providing Consultation and Advice to Others",
+            "Guiding, Directing, and Motivating Subordinates",
+            "Controlling Machines and Processes",
+            "Repairing and Maintaining Electronic Equipment",
+            "Drafting, Laying Out, and Specifying Technical Devices, Parts, and Equipment",
+            "Repairing and Maintaining Mechanical Equipment",
+            "Selling or Influencing Others",
+            "Staffing Organizational Units",
+            "Operating Vehicles, Mechanized Devices, or Equipment"
+          ]
+        },
+        "source": {
+          "socCode": "25-3041.00",
+          "title": "Tutors",
+          "skills": [
+            "Reading Comprehension",
+            "Active Listening",
+            "Speaking",
+            "Learning Strategies",
+            "Critical Thinking",
+            "Writing",
+            "Active Learning",
+            "Monitoring",
+            "Mathematics",
+            "Science"
+          ],
+          "abilities": [
+            "Oral Comprehension",
+            "Written Comprehension",
+            "Written Expression",
+            "Oral Expression",
+            "Speech Clarity",
+            "Speech Recognition",
+            "Inductive Reasoning",
+            "Near Vision",
+            "Deductive Reasoning",
+            "Problem Sensitivity",
+            "Fluency of Ideas",
+            "Information Ordering",
+            "Selective Attention",
+            "Category Flexibility",
+            "Originality",
+            "Mathematical Reasoning",
+            "Memorization",
+            "Flexibility of Closure",
+            "Time Sharing",
+            "Speed of Closure",
+            "Number Facility",
+            "Far Vision",
+            "Perceptual Speed",
+            "Auditory Attention",
+            "Visualization",
+            "Visual Color Discrimination",
+            "Hearing Sensitivity",
+            "Finger Dexterity",
+            "Manual Dexterity",
+            "Arm-Hand Steadiness",
+            "Control Precision",
+            "Trunk Strength",
+            "Wrist-Finger Speed",
+            "Depth Perception",
+            "Spatial Orientation",
+            "Multilimb Coordination",
+            "Response Orientation",
+            "Rate Control",
+            "Reaction Time",
+            "Speed of Limb Movement",
+            "Static Strength",
+            "Explosive Strength",
+            "Dynamic Strength",
+            "Stamina",
+            "Extent Flexibility",
+            "Dynamic Flexibility",
+            "Gross Body Coordination",
+            "Gross Body Equilibrium",
+            "Night Vision",
+            "Peripheral Vision",
+            "Glare Sensitivity",
+            "Sound Localization"
+          ],
+          "workActivities": [
+            "Training and Teaching Others",
+            "Establishing and Maintaining Interpersonal Relationships",
+            "Coaching and Developing Others",
+            "Making Decisions and Solving Problems",
+            "Communicating with Supervisors, Peers, or Subordinates",
+            "Interpreting the Meaning of Information for Others",
+            "Thinking Creatively",
+            "Updating and Using Relevant Knowledge",
+            "Getting Information",
+            "Organizing, Planning, and Prioritizing Work",
+            "Documenting/Recording Information",
+            "Performing for or Working Directly with the Public",
+            "Providing Consultation and Advice to Others",
+            "Working with Computers",
+            "Assisting and Caring for Others",
+            "Developing Objectives and Strategies",
+            "Scheduling Work and Activities",
+            "Processing Information",
+            "Analyzing Data or Information",
+            "Monitoring Processes, Materials, or Surroundings",
+            "Performing Administrative Activities",
+            "Identifying Objects, Actions, and Events",
+            "Resolving Conflicts and Negotiating with Others",
+            "Coordinating the Work and Activities of Others",
+            "Developing and Building Teams",
+            "Evaluating Information to Determine Compliance with Standards",
+            "Communicating with People Outside the Organization",
+            "Judging the Qualities of Objects, Services, or People",
+            "Guiding, Directing, and Motivating Subordinates",
+            "Monitoring and Controlling Resources",
+            "Staffing Organizational Units",
+            "Selling or Influencing Others",
+            "Estimating the Quantifiable Characteristics of Products, Events, or Information",
+            "Controlling Machines and Processes",
+            "Inspecting Equipment, Structures, or Materials",
+            "Performing General Physical Activities",
+            "Handling and Moving Objects",
+            "Repairing and Maintaining Electronic Equipment",
+            "Operating Vehicles, Mechanized Devices, or Equipment",
+            "Repairing and Maintaining Mechanical Equipment",
+            "Drafting, Laying Out, and Specifying Technical Devices, Parts, and Equipment"
+          ]
+        }
+      },
+      "match": {
+        "confidence": "strong",
+        "matchedVia": null
+      }
+    }
+  }
+}
