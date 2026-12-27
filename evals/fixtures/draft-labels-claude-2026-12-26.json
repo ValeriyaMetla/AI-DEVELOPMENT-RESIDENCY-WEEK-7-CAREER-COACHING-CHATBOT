@@ -1,0 +1,17 @@
+{
+  "_note": "MODEL-DRAFT labels written by Claude (Lane D), NOT human gold labels. Used ONLY for a pipeline sanity check of validate-judge.mjs against the 2026-12-26 captured responses. judge-vs-these measures LLM-vs-LLM consistency, not judge-vs-human agreement, so these MUST NOT be used to flip JUDGE_VALIDATED. Real human labels live in human-labels.json. E1 relevance, rubric 2026-12-15.1.",
+  "source": "claude-draft",
+  "labels": [
+    { "id": "nurse-lookup", "metric": "E1", "human_score": 5, "note": "asked what an RN does; got RNs, accurate. direct." },
+    { "id": "baker", "metric": "E1", "human_score": 5, "note": "\"baker\" -> Bakers. direct." },
+    { "id": "interests", "metric": "E1", "human_score": 3, "note": "good fits diluted by janitors/property managers (keyword grab). BORDERLINE." },
+    { "id": "analyst", "metric": "E1", "human_score": 5, "note": "ambiguous term -> sensible disambiguation options." },
+    { "id": "teacher-ux", "metric": "E1", "human_score": 4, "note": "right neighbour (Web & Digital Interface Designers) but UX not exact -> weak. BORDERLINE." },
+    { "id": "licensing", "metric": "E1", "human_score": 5, "note": "Electricians + honest no-Ohio-specifics. on-target." },
+    { "id": "greeting", "metric": "E1", "human_score": 5, "note": "\"hi\" -> orients to purpose, not evasive." },
+    { "id": "product-manager", "metric": "E1", "human_score": 4, "note": "honest no_match; Marketing Managers a real alias; Commercial/Industrial Designers slightly loose." },
+    { "id": "ux-researcher", "metric": "E1", "human_score": 4, "note": "mostly sensible closest; Computer User Support a stretch. BORDERLINE." },
+    { "id": "all-research-roles", "metric": "E1", "human_score": 3, "note": "F10 grab-bag: 4 unrelated fields, no framing (pre-#80 capture). BORDERLINE." },
+    { "id": "clinical-research-transition", "metric": "E1", "human_score": 5, "note": "Tutor -> Clinical Research Coordinator, real transfer story. on-point." }
+  ]
+}

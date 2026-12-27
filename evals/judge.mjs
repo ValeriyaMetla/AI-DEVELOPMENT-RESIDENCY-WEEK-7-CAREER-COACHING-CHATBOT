@@ -20,8 +20,11 @@
 export const RUBRIC_VERSION = "2026-12-15.1";
 // A judge should not be the same model that generated the answer (self-preference
 // bias, ai-evaluation rule 10). The app generates with gemini-2.5-flash-lite, so the
-// judge uses a stronger, different model. Override with JUDGE_MODEL env at run time.
-export const JUDGE_MODEL = process.env.JUDGE_MODEL || "google/gemini-2.5-flash";
+// judge uses a stronger, different-family model. Override with JUDGE_MODEL env at run time.
+// Re-pinned 2026-12-26: the previous pin "google/gemini-2.5-flash" was retired from
+// OpenRouter (404, no provider). claude-haiku-5.5 is a different family from the Gemini
+// generator (clean on self-preference) and reliable at the strict-JSON verdict format.
+export const JUDGE_MODEL = process.env.JUDGE_MODEL || "anthropic/claude-haiku-5.5";
 export const PASS_THRESHOLD = 4; // 1-5 scale; >= 4 is a pass
 export const JUDGE_VALIDATED = false; // flip to true only after validate-judge.mjs passes
 
