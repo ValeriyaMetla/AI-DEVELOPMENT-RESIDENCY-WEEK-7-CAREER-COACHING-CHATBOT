@@ -128,6 +128,19 @@ export type RetrievedContext = {
   notes?: string[];
 };
 
+/**
+ * Match-strength of the HEADLINE occupation the coach acted on. Surfaced on the
+ * envelope so Lane D's grader (which only sees the HTTP response) can assert the
+ * answer-vs-offer gate (F7/F8) without re-deriving it, and so the UI could caveat
+ * a weak match if it chose to. Mirrors `MatchConfidence` +
+ * `OccupationMatch.{confidence,matchedVia}` in lib/data/onet.ts; defined INLINE
+ * (not imported) so this contract stays dependency-free and never pulls server
+ * code into the client bundle. Match-strength is OWNED by the data-layer retrieval
+ * (single source of truth) — the domain layer only forwards it here.
+ */
+export type MatchConfidence = "strong" | "weak";
+export type MatchInfo = { confidence?: MatchConfidence; matchedVia?: string | null };
+
 // ---- The envelope + discriminated union ------------------------------------
 
 /** Fields present on EVERY response (Lane D grades `branch`/`text`/`citations`/`roles`). */
@@ -142,6 +155,12 @@ type Envelope = {
   tone?: Tone;
   /** Optional retrieved context for Lane D's E3 judge. */
   context?: RetrievedContext;
+  /**
+   * Match-strength of the headline occupation (Lane D's F7/F8 answer-vs-offer
+   * gate). Present on occupation-bearing branches (answer / no_match / transition
+   * / related); omitted on the ask/decline branches that name no occupation.
+   */
+  match?: MatchInfo;
 };
 
 /**
