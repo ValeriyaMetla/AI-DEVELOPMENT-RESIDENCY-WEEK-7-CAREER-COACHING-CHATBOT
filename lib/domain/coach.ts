@@ -659,6 +659,19 @@ async function handleRelated(
   };
 }
 
+/**
+ * True when the user NAMED this role in their LATEST message (not merely earlier in the
+ * conversation). Grounds the transition's "current role": a significant word of the role
+ * must appear in this message. Errs toward "not stated" (we then confirm rather than
+ * assert), the safe direction for a grounding claim about the person (F12).
+ */
+function mentionsRole(message: string, role: string): boolean {
+  const msg = message.toLowerCase();
+  const tokens = role.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 3);
+  if (tokens.length === 0) return msg.includes(role.trim().toLowerCase());
+  return tokens.some((t) => msg.includes(t));
+}
+
 /** transition — source → target: what transfers, the level-aware gap, typical prep (S4, ADR-0012). */
 async function handleTransition(
   message: string,
@@ -675,7 +688,30 @@ async function handleTransition(
   const target = targetMatches[0];
 
   const sourceQuery = intent.sourceQuery?.trim();
-  const sourceMatches = sourceQuery ? await findOccupations(sourceQuery, 3) : [];
+
+  // F12 grounding: a transfer map is only honest about a current role the user STATED in
+  // THIS message. A role carried over from earlier turns — e.g. one they merely LOOKED UP
+  // ("what does a registered nurse do?") — must never be asserted as their job. Gate before
+  // the heavy reads: no source at all -> ask for it; an inherited source -> confirm it,
+  // never run the analysis on an unconfirmed premise (the nurse->baker grounding bug).
+  if (!sourceQuery) {
+    return {
+      branch: "clarify",
+      text: `To map what transfers into ${target.title}, I need your current role. What job are you in now, or what have you been doing?`,
+      citations: [],
+      roles: [],
+    };
+  }
+  if (!mentionsRole(message, sourceQuery)) {
+    return {
+      branch: "clarify",
+      text: `Before I map the move into ${target.title}: are you coming from ${sourceQuery} right now? You mentioned it earlier, but I don't want to assume it's your current role. Tell me the job you're in now and I'll show what transfers.`,
+      citations: [],
+      roles: [],
+    };
+  }
+
+  const sourceMatches = await findOccupations(sourceQuery, 3);
   const source = sourceMatches[0] ?? null;
 
   // Transfer/gap needs source+target TransitionProfiles; prep + Job-Zone step need the
@@ -725,7 +761,7 @@ async function handleTransition(
   }
   if (!source) {
     dataLines.push(
-      "The current role was not identified, so what-transfers and the gap can't be mapped yet. Invite the user to name their current role.",
+      `The stated current role "${sourceQuery}" isn't in O*NET, so what-transfers and the gap can't be mapped precisely. Say so plainly and ask them to name a current role that's in the data.`,
     );
   }
   const text = await narrate(message, dataLines.join("\n"), history);
