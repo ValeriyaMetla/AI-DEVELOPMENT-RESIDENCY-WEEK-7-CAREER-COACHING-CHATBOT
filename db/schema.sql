@@ -206,6 +206,22 @@ create table occupation_training_experience (
 );
 create index on occupation_training_experience (onet_soc_code);
 
+-- 18. Technology skills (the TOOLS a role uses — the role-defining capability the generic
+--    "Skills" element misses). O*NET content-model element 2.E (Technology Skills); in the
+--    O*NET 31.0 text distribution this is the "Software Skills.txt" file. One row per
+--    (occupation, tool): e.g. a Business Intelligence Analyst -> SQL, Tableau, Apache Hadoop.
+--    `hot` = O*NET "Hot Technology" (in high demand across the economy); `in_demand` = required
+--    in many postings for THIS role. The profile surfaces the top tools (in-demand/hot first).
+create table occupation_technology_skills (
+  id            bigint generated always as identity primary key,
+  onet_soc_code text not null references occupations(onet_soc_code) on delete cascade,
+  tool          text not null,                  -- the specific software/tool (O*NET "Workplace Example")
+  category      text,                           -- the tool category (O*NET "Element Name")
+  hot           boolean not null default false, -- O*NET Hot Technology
+  in_demand     boolean not null default false  -- O*NET In Demand
+);
+create index on occupation_technology_skills (onet_soc_code);
+
 -- Row-Level Security: these are read-only reference tables, read ONLY by our server.
 -- RLS on + no policies = the public/anon key cannot read or write; the server uses the
 -- service-role key (server-side only, like the OpenRouter key) to load and query.
@@ -222,6 +238,7 @@ alter table occupation_work_context enable row level security;
 alter table occupation_work_styles enable row level security;
 alter table occupation_education enable row level security;
 alter table occupation_training_experience enable row level security;
+alter table occupation_technology_skills enable row level security;
 alter table occupation_job_zones enable row level security;
 alter table occupation_job_titles enable row level security;
 alter table occupation_related   enable row level security;
