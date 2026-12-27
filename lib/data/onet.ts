@@ -1,6 +1,12 @@
 import "server-only";
 import { getSupabase } from "./supabase";
-import { keywords, acronymSearchTerms, SHORT_KEYWORDS, canonicalSocFor } from "./keywords";
+import {
+  keywords,
+  acronymSearchTerms,
+  SHORT_KEYWORDS,
+  canonicalSocFor,
+  wordMatchRank,
+} from "./keywords";
 
 /**
  * O*NET retrieval functions — the data layer.
@@ -80,17 +86,6 @@ function likeContains(term: string): string {
   return `%${escaped}%`;
 }
 
-// Rank an alternate-title hit by how closely it matches the user's text, so an exact
-// title ("Data Analyst") outranks a partial one ("Supply Chain Data Analyst"):
-// 0 = exact, 1 = starts with the term, 2 = merely contains it.
-function exactnessRank(title: string, term: string): number {
-  const t = title.trim().toLowerCase();
-  const q = term.trim().toLowerCase();
-  if (t === q) return 0;
-  if (t.startsWith(q)) return 1;
-  return 2;
-}
-
 // Character-trigram Jaccard similarity (0..1) for app-side fuzzy matching — catches typos
 // and near-misses ("bakor" ~ "Bakers") without a Postgres extension. The occupation set is
 // ~1k titles, so ranking them in-process is cheap and only runs as a last-resort fallback.
@@ -126,9 +121,11 @@ function fuzzyTitleScore(query: string, title: string): number {
   return best;
 }
 
-// Match the user's text against O*NET's alternate / reported job-title crosswalk, ranked
-// by closeness (exact > starts-with > contains), tie-broken toward titles reported by more
-// sources, then mapped back to occupations. Returns up to `max` occupations in rank order.
+// Match the user's text against O*NET's alternate / reported job-title crosswalk, ranked by
+// word-closeness (exact > whole-word > loose substring — so "baker" ranks "Bread Baker" above
+// "Bakery Machine Mechanic"), tie-broken toward titles reported by more sources, then mapped
+// back to occupations. Returns up to `max` occupations in rank order. Loose substring hits are
+// kept (not dropped) so recall holds, but sink below real word matches.
 // `term` is passed as an escaped query value; the lookup is bounded.
 async function matchAltTitles(
   supabase: ReturnType<typeof getSupabase>,
@@ -145,7 +142,7 @@ async function matchAltTitles(
   const ranked = (hit.data ?? [])
     .map((r) => ({
       code: r.onet_soc_code,
-      rank: exactnessRank(r.job_title, term),
+      rank: wordMatchRank(r.job_title, term),
       sources: r.source_count ?? 0,
     }))
     .sort(
