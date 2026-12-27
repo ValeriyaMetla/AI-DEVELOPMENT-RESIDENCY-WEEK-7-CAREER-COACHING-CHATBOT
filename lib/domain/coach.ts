@@ -19,6 +19,7 @@ import type {
   CoachResponse,
   GapItem,
   InterestOption,
+  MatchInfo,
   OccupationBlock,
   Preparation,
   TransferItem,
@@ -284,10 +285,16 @@ function profileToDataBlock(p: OccupationProfile, alternatives: OccupationMatch[
   return lines.join("\n");
 }
 
-function matchesToDataBlock(header: string, matches: OccupationMatch[]): string {
+function matchesToDataBlock(header: string, matches: OccupationMatch[], includeVia = false): string {
   return [
     header,
-    ...matches.map((m) => `- ${m.title} (${m.onet_soc_code})${m.description ? `: ${firstSentence(m.description)}` : ""}`),
+    ...matches.map((m) => {
+      // When asked (near-miss offers), surface the O*NET alias a weak match came
+      // through, so the narration can disclose the substitution honestly (F8).
+      const via = includeVia && m.matchedVia ? ` [found via O*NET title/alias "${m.matchedVia}"]` : "";
+      const desc = m.description ? `: ${firstSentence(m.description)}` : "";
+      return `- ${m.title} (${m.onet_soc_code})${via}${desc}`;
+    }),
   ].join("\n");
 }
 
@@ -329,6 +336,17 @@ function matchToBlock(m: OccupationMatch): OccupationBlock {
 
 function toCitations(items: { onet_soc_code: string; title: string }[]): Citation[] {
   return items.map((i) => ({ title: i.title, socCode: i.onet_soc_code }));
+}
+
+/**
+ * The headline occupation's match-strength, forwarded onto the envelope for Lane D's
+ * F7/F8 answer-vs-offer gate. `matchedVia` null = a direct title hit; a string = the
+ * O*NET alias the match came through. Returns undefined for a missing match (the
+ * ask/decline branches), which drops the field from the JSON response.
+ */
+function matchInfo(m: OccupationMatch | null | undefined): MatchInfo | undefined {
+  if (!m) return undefined;
+  return { confidence: m.confidence, matchedVia: m.matchedVia ?? null };
 }
 
 // ---------------------------------------------------------------------------
@@ -390,57 +408,14 @@ const GUARDRAIL_CHIPS: Chip[] = [
 // Branch handlers — each returns the locked CoachResponse shape.
 // ---------------------------------------------------------------------------
 
-/**
- * A query word matches the title only as a WHOLE word or a short morphological
- * variant (plural/tense: nurse↔nurses, designer↔designers, manager↔managers),
- * NEVER as a substring buried in an unrelated longer word. Plain `.includes()`
- * caused false hits like "product" inside "produc·tion" ("product manager" →
- * Industrial Production Managers, F7). The ≤2 suffix allowance covers English
- * plurals; a longer stem difference (product vs production) is treated as a
- * different word. (Tradeoff: a derivational jump like design→designers, +3, is
- * missed, but real qualifiers are whole words or simple plurals.)
- */
-function titleHasWord(titleTokens: string[], w: string): boolean {
-  return titleTokens.some(
-    (tok) =>
-      tok === w ||
-      (tok.startsWith(w) && tok.length - w.length <= 2) ||
-      (w.startsWith(tok) && w.length - tok.length <= 2),
-  );
-}
-
-/** True when a retrieved match is a direct hit on the query (vs. a loose near-miss). */
-function isDirectHit(query: string, m: OccupationMatch): boolean {
-  const q = query.trim().toLowerCase();
-  const t = m.title.trim().toLowerCase();
-  if (!q) return false;
-  // Strong: one phrase contains the other ("nurse" → "Registered Nurses").
-  if (t.includes(q) || q.includes(t)) return true;
-
-  // Otherwise a multi-word query is a hit only if its DISTINCTIVE part matches as a
-  // WHOLE word — not merely the generic category head, and not a substring buried in
-  // an unrelated word. "dragon trainer" / "pastry chef" share only the category word
-  // ("trainer" / "chef") with real titles while the qualifier ("dragon" / "pastry")
-  // is absent, so those are near-misses. "software engineer" → "Software Developers"
-  // matches the distinctive "software", so it stays a hit. The category word can sit
-  // ANYWHERE in the title (e.g. "Fitness Trainers and Aerobics Instructors"), so we
-  // test the qualifier words against the title's tokens.
-  const qWords = q.split(/\s+/);
-  const titleTokens = t.split(/[^a-z0-9]+/).filter(Boolean);
-  const significant = qWords.filter((w) => w.length > 3);
-  if (significant.length === 0) {
-    // All short words — fall back to any whole-word overlap.
-    return qWords.some((w) => titleHasWord(titleTokens, w));
-  }
-  const head = qWords[qWords.length - 1];
-  const qualifiers = significant.filter((w) => w !== head);
-  if (qualifiers.length === 0) {
-    // The query is essentially just the category word → require it in the title.
-    return titleHasWord(titleTokens, significant[0]);
-  }
-  // Require at least one distinctive (non-head) query word to appear in the title.
-  return qualifiers.some((w) => titleHasWord(titleTokens, w));
-}
+// Match-strength (a direct hit vs. a loose near-miss) is NO LONGER decided here.
+// The data-layer retrieval now sets `OccupationMatch.confidence` — "strong" only on
+// a whole-word hit of the role's OWN title (plurals count), "weak" for an
+// alternate-title/alias crosswalk, a loose substring, or the fuzzy fallback — so the
+// coach gates on that single source of truth (judge-arch). The interim lexical
+// `isDirectHit` / `titleHasWord` helpers that used to live here were retired when the
+// confidence field landed (Lane A, PR #72); re-adding title-matching logic in the
+// domain layer would duplicate the data layer and is exactly what we removed.
 
 /** occupation_info — a named job or a follow-up. Retrieval decides answer vs near-miss vs limitation. */
 async function handleOccupationInfo(
@@ -458,11 +433,15 @@ async function handleOccupationInfo(
     );
   }
 
-  // Direct hit → full profile answer. Profile the FIRST match that actually hits the
-  // query, not necessarily matches[0]: the ranker's top result can be a loose fill-in
-  // while a later match is the real hit, and profiling matches[0] blindly would narrate
-  // a near-miss role as if it answered the query (#1). No hit anywhere → offer closest.
-  const hit = matches.find((m) => isDirectHit(query, m));
+  // STRONG match → full profile answer. "Strong" is the DATA layer's call (a whole-word
+  // hit of the role's own title), carried on OccupationMatch.confidence — the single
+  // source of truth. Profile the FIRST strong match, not blindly matches[0]: the ranker
+  // can surface a weak fill-in on top, and profiling it would narrate a near-miss as if it
+  // answered the query (F7/F8). No strong match anywhere → OFFER the closest weak roles
+  // instead of a confident wrong answer. Related neighbours appended by
+  // findOccupationsWithRelated carry no confidence, so they read as weak and never
+  // masquerade as a direct hit.
+  const hit = matches.find((m) => m.confidence === "strong");
   if (!hit) return nearMiss(message, query, matches, history);
 
   const profile = await getOccupationProfile(hit.onet_soc_code);
@@ -476,6 +455,7 @@ async function handleOccupationInfo(
     citations: toCitations([profile]),
     roles: [profile.title],
     occupations: [profileToBlock(profile)],
+    match: matchInfo(hit),
   };
 }
 
@@ -507,6 +487,7 @@ async function handleInterestMatch(
     citations: toCitations(matches),
     roles: matches.map((m) => m.title),
     occupations: matches.map(matchToBlock),
+    match: matchInfo(matches[0]),
   };
 }
 
@@ -515,7 +496,7 @@ async function handleInterestMatch(
 // options — never describe one in full as if it answered the request (the spec's
 // anti-pattern; this is also the dragon-trainer fix on the narration side).
 const NEAR_MISS_OFFER =
-  'STYLE: The exact thing the user named is NOT an occupation in the data. In one or two warm sentences: say that plainly, name that you work from U.S. government job data (O*NET), then OFFER the listed roles as options to consider, for example "the closest I have are X or Y, want either?". Do NOT describe any single role in detail or present it as if it answered their request. Do NOT use em dashes. End by inviting them to pick one or tell you more.';
+  'STYLE: The exact thing the user named is NOT an occupation in the data. In one or two warm sentences: say that plainly, name that you work from U.S. government job data (O*NET), then OFFER the listed roles as options to consider, for example "the closest I have are X or Y, want either?". If a listed role shows the O*NET title or alias it was found through, you may name it so the substitution is transparent (for example "O*NET lists this under the title \'user experience\'"). Do NOT describe any single role in detail or present it as if it answered their request. Do NOT use em dashes. End by inviting them to pick one or tell you more.';
 
 /** no_match — in scope, near-miss: OFFER the closest REAL retrieved roles (cited). */
 async function nearMiss(
@@ -528,6 +509,7 @@ async function nearMiss(
   const dataBlock = matchesToDataBlock(
     `No O*NET occupation is titled exactly "${query.trim()}". The closest real occupations are:`,
     closest,
+    true, // surface each match's O*NET alias for the honest substitution disclosure (F8)
   );
   const text = await narrate(
     message,
@@ -546,6 +528,9 @@ async function nearMiss(
       socCode: m.onet_soc_code,
       why: firstSentence(m.description) || "a close real occupation in O*NET",
     })),
+    // Headline = the top offered role; its confidence is "weak" here (that is WHY we
+    // are offering rather than answering), which is exactly Lane D's F7/F8 assertion.
+    match: matchInfo(closest[0]),
   };
 }
 
@@ -629,6 +614,7 @@ async function handleRelated(
       socCode: n.onet_soc_code,
       why: firstSentence(n.description) || `O*NET lists this as related to ${anchor.title}`,
     })),
+    match: matchInfo(anchor),
   };
 }
 
@@ -736,6 +722,9 @@ async function handleTransition(
     preparation,
     stepFlag,
     context,
+    // Headline = the transition target; surfaces how firmly O*NET matched it (a weak
+    // target is a candidate for the honest "I don't have that exact target" redirect).
+    match: matchInfo(target),
   };
 }
 
