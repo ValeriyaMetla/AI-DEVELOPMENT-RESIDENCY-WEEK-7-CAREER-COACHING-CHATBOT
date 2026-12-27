@@ -474,28 +474,68 @@ async function handleInterestMatch(
   history: HistoryTurn[],
 ): Promise<CoachResponse> {
   const topic = intent.topicQuery?.trim();
-  let matches: OccupationMatch[] = topic ? await findOccupationsWithRelated(topic, 6) : [];
-  let header = `Careers in O*NET related to "${topic}":`;
+  const riasec = intent.riasecType;
 
-  if (matches.length === 0 && intent.riasecType) {
-    // Interest high-point first (occupations whose TOP interest is this type — a crisper
-    // "fits me" match), then the broader importance-ranked interest match as a fallback.
-    matches = await matchByInterestHighPoint(intent.riasecType, 6);
-    if (matches.length === 0) matches = await matchByInterest(intent.riasecType, 6);
-    header = `Careers that strongly match the O*NET interest type ${intent.riasecType}:`;
+  // F15: lead with the SEMANTIC interest matcher, not a lexical keyword search. Its results are
+  // a "fits me" match (all strong, matchedVia "<Type> interest") and structurally EXCLUDE lexical
+  // collisions — for "building things with my hands" (Realistic), Janitors / Building Cleaning
+  // Workers / Property Managers aren't Realistic high-points, so they can't appear. High-point
+  // first (crispest fit), then the broader importance-ranked interest match as a fallback.
+  let interestMatches: OccupationMatch[] = [];
+  if (riasec) {
+    interestMatches = await matchByInterestHighPoint(riasec, 6);
+    if (interestMatches.length === 0) interestMatches = await matchByInterest(riasec, 6);
+  }
+
+  // The topic keyword is a REFINEMENT, not a dragnet. Keep a lexical topic hit only when the
+  // interest CORROBORATES it — its SOC is in the broader interest ranking for this type. So
+  // "pastry" -> Bakers survives (it's in the Artistic/Realistic set), while "building" ->
+  // Janitors / Building Cleaning Workers / Property Managers is dropped (not in the Realistic
+  // set) even though "building" sits in their title or alias. Interest membership is the
+  // SEMANTIC guard; the lexical alias-cousin check (F7) is deliberately NOT used here — it would
+  // wrongly drop a legit topic match found through its own alias (Bakers via "Pastry Cook").
+  // This FILTERS by Lane A's interest membership; it never re-ranks relevance (judge-arch).
+  let topicHits: OccupationMatch[] = [];
+  if (topic) {
+    const lexical = await findOccupationsWithRelated(topic, 6);
+    if (riasec && interestMatches.length > 0) {
+      const interestSocs = new Set((await matchByInterest(riasec, 50)).map((m) => m.onet_soc_code));
+      topicHits = lexical.filter((m) => interestSocs.has(m.onet_soc_code));
+    } else {
+      // No interest set to corroborate against (defensive — interest_match normally carries a
+      // type): the topic is all we have, so use it as-is (prior behaviour).
+      topicHits = lexical;
+    }
+  }
+
+  // Corroborated topic hits first (most specific to what the user named), then the interest set;
+  // deduped by SOC, capped at 6.
+  const merged: OccupationMatch[] = [];
+  const seen = new Set<string>();
+  for (const m of [...topicHits, ...interestMatches]) {
+    if (seen.has(m.onet_soc_code)) continue;
+    seen.add(m.onet_soc_code);
+    merged.push(m);
+    if (merged.length === 6) break;
   }
 
   // Too thin to match anything → clarify (ask + offer the interest picker), never a dead-end.
-  if (matches.length === 0) return clarify();
+  if (merged.length === 0) return clarify();
 
-  const text = await narrate(message, matchesToDataBlock(header, matches), history);
+  const header = topicHits.length
+    ? `Careers in O*NET that fit "${topic}" and your interests:`
+    : riasec
+      ? `Careers that match the O*NET interest type ${riasec}:`
+      : `Careers in O*NET related to "${topic}":`;
+
+  const text = await narrate(message, matchesToDataBlock(header, merged), history);
   return {
     branch: "answer",
     text,
-    citations: toCitations(matches),
-    roles: matches.map((m) => m.title),
-    occupations: matches.map(matchToBlock),
-    match: matchInfo(matches[0]),
+    citations: toCitations(merged),
+    roles: merged.map((m) => m.title),
+    occupations: merged.map(matchToBlock),
+    match: matchInfo(merged[0]),
   };
 }
 
