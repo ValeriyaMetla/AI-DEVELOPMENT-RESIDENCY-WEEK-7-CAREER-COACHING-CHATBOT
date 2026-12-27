@@ -116,3 +116,56 @@ export function canonicalSocFor(
   }
   return null;
 }
+
+// --- Ambiguity of a role term ---------------------------------------------------------------
+// A vague role word ("teacher", "engineer") names a whole FAMILY of distinct occupations, so
+// resolving it to a single one (the ranker's [0]) and asserting that as the user's role is a
+// guess. Ambiguity is a property of the QUERY, not of one match: it holds when the term whole-word
+// matches many occupation TITLES spanning different SOC families. A specific term ("registered
+// nurse", "electrician") matches one title, so it is NOT ambiguous and still answers directly.
+// This is the data-layer signal for the coach's one gate: strong → proceed; weak → confirm;
+// ambiguous → clarify (offer the rivals). Kept pure here (no DB) so it is unit-testable; the data
+// layer supplies the title rows.
+
+// A term is ambiguous only when it whole-word-matches at least this many occupation titles...
+export const AMBIGUITY_MIN_MATCHES = 3;
+// ...spanning at least this many distinct SOC families. Set conservatively (3 across 2) so a
+// specific role never trips it — the real risk is clarifying a question the bot used to answer.
+export const AMBIGUITY_MIN_FAMILIES = 2;
+// A defensive upper bound on rivals returned — NOT the display count. We return one representative
+// per SOC family (the full palette of distinct KINDS) and let the coach curate which few to show,
+// because the right "which kind?" set is a presentation call that belongs in the domain layer. The
+// bound only guards payload size; it sits above any real term's family count (engineer ≈ 24), so it
+// never clips the set the coach curates from.
+export const AMBIGUITY_MAX_RIVALS = 30;
+// The SOC family key: the 6-char NN-NNN prefix (major + minor + first broad digit), which
+// separates e.g. Elementary (25-202x), Secondary (25-203x) and Business-Postsecondary (25-101x)
+// teachers while keeping flavours of one family together.
+const SOC_FAMILY_LEN = 6;
+
+export function socFamily(onetSocCode: string): string {
+  return onetSocCode.slice(0, SOC_FAMILY_LEN);
+}
+
+// Decide ambiguity and pick one representative occupation per SOC family (first in SOC order), so
+// the rivals are distinct KINDS, not ten near-duplicates. Generic over the row shape so the data
+// layer can pass full OccupationMatch rows (keeping description) and tests can pass {code,title}.
+// Sorts defensively by SOC code, so the result is deterministic regardless of input order.
+export function pickAmbiguityReps<T extends { onet_soc_code: string; title: string }>(
+  term: string,
+  titleRows: readonly T[],
+): { ambiguous: boolean; rivals: T[] } {
+  const sorted = [...titleRows].sort((a, b) => a.onet_soc_code.localeCompare(b.onet_soc_code));
+  // Whole-word title hits only — "product" must not drag in "Production"; wordMatchRank 2 = buried.
+  const wholeWord = sorted.filter((r) => wordMatchRank(r.title, term) < 2);
+  const families = new Set(wholeWord.map((r) => socFamily(r.onet_soc_code)));
+  if (wholeWord.length < AMBIGUITY_MIN_MATCHES || families.size < AMBIGUITY_MIN_FAMILIES) {
+    return { ambiguous: false, rivals: [] };
+  }
+  const byFamily = new Map<string, T>();
+  for (const r of wholeWord) {
+    const fam = socFamily(r.onet_soc_code);
+    if (!byFamily.has(fam)) byFamily.set(fam, r);
+  }
+  return { ambiguous: true, rivals: [...byFamily.values()].slice(0, AMBIGUITY_MAX_RIVALS) };
+}

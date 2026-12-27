@@ -6,6 +6,7 @@ import {
   SHORT_KEYWORDS,
   canonicalSocFor,
   wordMatchRank,
+  pickAmbiguityReps,
 } from "./keywords";
 
 /**
@@ -30,6 +31,25 @@ import {
 // substring, a description mention, or the fuzzy-typo fallback.
 export type MatchConfidence = "strong" | "weak";
 
+// HOW a match was reached — the provenance behind the confidence. `confidence` says how well the
+// match fits; `matchKind` says by what mechanism, which is what separates the kinds of "weak":
+//   title       the role's OWN title, as a whole word (exact or plural) — the strong hit
+//   substring   the term only as a buried substring of a title word (product → Production) — a
+//               token-only collision, usually a different SOC family
+//   alias       an O*NET alternate / reported job title (the crosswalk) — a real adjacent role
+//   pin         the curated acronym → canonical-SOC pin (UX → Web & Digital Interface Designers)
+//   description mentioned in the description, not the title — context only
+//   fuzzy       trigram typo / near-spelling fallback (bakor → Bakers) — a real role, misspelled
+// The coach's gate maps these to behaviour (title → proceed; alias/pin/fuzzy near-miss → confirm;
+// substring/description collision → suppress), but that policy lives in the domain layer.
+export type MatchKind =
+  | "title"
+  | "substring"
+  | "alias"
+  | "pin"
+  | "description"
+  | "fuzzy";
+
 export type OccupationMatch = {
   onet_soc_code: string;
   title: string;
@@ -39,6 +59,19 @@ export type OccupationMatch = {
   // The O*NET alternate job-title/alias the match came through (e.g. "User Experience Researcher"),
   // so the coach can explain a substitution honestly. null for a direct title/description/fuzzy hit.
   matchedVia?: string | null;
+  // How the match was reached (see MatchKind) — the provenance the gate uses to tell a collision
+  // from a near-miss. Additive; may be absent on matches from before this was added.
+  matchKind?: MatchKind;
+};
+
+// Whether a vague term named several materially-different occupations (a role FAMILY), so the coach
+// should clarify ("which kind of teacher?") rather than assert one. The companion to per-match
+// `confidence`: confidence says how well the chosen match fits; `ambiguous` says the term should not
+// have been resolved to a single match at all. `rivals` are the distinct kinds to offer, one per SOC
+// family in deterministic SOC order; empty when not ambiguous. See detectAmbiguity.
+export type Ambiguity = {
+  ambiguous: boolean;
+  rivals: OccupationMatch[];
 };
 
 export const RIASEC_TYPES = [
@@ -193,7 +226,13 @@ async function matchAltTitles(
   const out: OccupationMatch[] = [];
   for (const code of pickedCodes) {
     const o = byCode.get(code);
-    if (o) out.push({ ...o, confidence: "weak", matchedVia: viaByCode.get(code) ?? null });
+    if (o)
+      out.push({
+        ...o,
+        confidence: "weak",
+        matchKind: "alias",
+        matchedVia: viaByCode.get(code) ?? null,
+      });
   }
   return out;
 }
@@ -207,9 +246,10 @@ function tagMatches(
     | null
     | undefined,
   confidence: MatchConfidence,
+  matchKind: MatchKind,
   matchedVia: string | null = null,
 ): OccupationMatch[] {
-  return (rows ?? []).map((r) => ({ ...r, confidence, matchedVia }));
+  return (rows ?? []).map((r) => ({ ...r, confidence, matchKind, matchedVia }));
 }
 
 /**
@@ -262,7 +302,7 @@ export async function findOccupations(
       .limit(1);
     if (pinned.error) throw new Error(`findOccupations(pin): ${pinned.error.message}`);
     // A curated acronym→role mapping, not a title hit: weak, disclosed via the alias it matched.
-    add(tagMatches(pinned.data, "weak", canonical.via));
+    add(tagMatches(pinned.data, "weak", "pin", canonical.via));
     if (results.length >= limit) return results;
   }
 
@@ -291,11 +331,17 @@ export async function findOccupations(
     .limit(limit);
   if (byTitle.error) throw new Error(`findOccupations(title): ${byTitle.error.message}`);
   add(
-    (byTitle.data ?? []).map((r) => ({
-      ...r,
-      confidence: wordMatchRank(r.title, term) < 2 ? ("strong" as const) : ("weak" as const),
-      matchedVia: null,
-    })),
+    (byTitle.data ?? []).map((r) => {
+      const wholeWord = wordMatchRank(r.title, term) < 2;
+      // Whole-word own-title hit = strong "title"; a buried substring = weak "substring" (a
+      // token-only collision, e.g. product→Production), the same line wordMatchRank draws.
+      return {
+        ...r,
+        confidence: wholeWord ? ("strong" as const) : ("weak" as const),
+        matchKind: wholeWord ? ("title" as const) : ("substring" as const),
+        matchedVia: null,
+      };
+    }),
   );
   if (results.length >= limit) return results;
 
@@ -308,7 +354,7 @@ export async function findOccupations(
     .order("onet_soc_code", { ascending: true }) // Stable tie-break (see Tier 1).
     .limit(limit);
   if (byDesc.error) throw new Error(`findOccupations(desc): ${byDesc.error.message}`);
-  add(tagMatches(byDesc.data, "weak"));
+  add(tagMatches(byDesc.data, "weak", "description"));
   if (results.length >= limit) return results;
 
   // Tier 3 — alternate / reported job titles (full phrase).
@@ -339,8 +385,17 @@ export async function findOccupations(
         .order("onet_soc_code", { ascending: true }) // Stable tie-break (see Tier 1).
         .limit(limit);
       if (byKwTitle.error) throw new Error(`findOccupations(kwTitle): ${byKwTitle.error.message}`);
-      // One keyword from a multi-word query matched the title — a partial hit, so weak.
-      add(tagMatches(byKwTitle.data, "weak"));
+      // One keyword from a multi-word query matched the title — a partial hit, so weak. Kind still
+      // tracks HOW it landed: a whole-word keyword hit is a "title" match (a real adjacent role,
+      // e.g. "manager"→Marketing Managers); a buried one is a "substring" collision (product→Prod…).
+      add(
+        (byKwTitle.data ?? []).map((r) => ({
+          ...r,
+          confidence: "weak" as const,
+          matchKind: wordMatchRank(r.title, w) < 2 ? ("title" as const) : ("substring" as const),
+          matchedVia: null,
+        })),
+      );
     }
     for (const w of words) {
       if (results.length >= limit) break;
@@ -363,10 +418,51 @@ export async function findOccupations(
     // Code tie-break so equal-score near-misses resolve the same way every run.
     .sort((a, b) => b.score - a.score || a.o.onet_soc_code.localeCompare(b.o.onet_soc_code))
     .map((x) => x.o);
-  // Typo/near-miss fallback — a fuzzy guess, never a confident hit.
-  add(tagMatches(fuzzy, "weak"));
+  // Typo/near-miss fallback — a fuzzy guess, never a confident hit, but a real role misspelled.
+  add(tagMatches(fuzzy, "weak", "fuzzy"));
 
   return results;
+}
+
+/**
+ * Is a role term AMBIGUOUS — does it name a whole family of distinct occupations?
+ *
+ * The transition path (and any lookup) turns a user term into an occupation and, today, takes the
+ * ranker's first match. For a vague word like "teacher" that is an arbitrary pick among 50+ equally
+ * strong title matches across different SOC families, so the coach should ask "which kind?" instead
+ * of asserting one. This surveys the FULL set of whole-word title matches (not the capped top-N the
+ * ranker returns) and, via the pure `pickAmbiguityReps`, flags ambiguity + returns one representative
+ * occupation per SOC family as the rivals to offer. Separate from findOccupations so its early cap
+ * and tiering are untouched; additive, so every existing caller is unaffected. Deterministic (rows
+ * drawn in SOC order). The coach's gate: strong → proceed; weak → confirm; ambiguous → clarify.
+ */
+export async function detectAmbiguity(query: string): Promise<Ambiguity> {
+  const term = query.trim();
+  if (!term) return { ambiguous: false, rivals: [] };
+  const supabase = getSupabase();
+
+  // Survey occupations whose TITLE contains the term (bounded). pickAmbiguityReps then keeps only
+  // whole-word hits and decides. 60 is far above any real family's size, so the cap never clips a
+  // family that would change the verdict (the largest, teachers, is ~57 — all one query).
+  const byTitle = await supabase
+    .from("occupations")
+    .select("onet_soc_code, title, description")
+    .ilike("title", likeContains(term))
+    .order("onet_soc_code", { ascending: true }) // deterministic draw (see findOccupations Tier 1)
+    .limit(60);
+  if (byTitle.error) throw new Error(`detectAmbiguity: ${byTitle.error.message}`);
+
+  const { ambiguous, rivals } = pickAmbiguityReps(term, (byTitle.data ?? []) as OccupationMatch[]);
+  // A rival is a role's OWN title (whole word) → strong "title" hit, no alias to disclose.
+  return {
+    ambiguous,
+    rivals: rivals.map((r) => ({
+      ...r,
+      confidence: "strong" as const,
+      matchKind: "title" as const,
+      matchedVia: null,
+    })),
+  };
 }
 
 /**
