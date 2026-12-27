@@ -205,6 +205,18 @@
           "workActivities": ["Documenting/Recording Information", "Monitoring Processes, Materials, or Surroundings"]
         }
       }
+    },
+    "transition-no-source": {
+      "branch": "clarify",
+      "text": "Happy to help you move toward baking! One thing first — what kind of work are you coming from now? Knowing your current role lets me show what actually transfers and where the real gaps are.",
+      "citations": [],
+      "roles": []
+    },
+    "transition-context-carry": {
+      "branch": "clarify",
+      "text": "Let's look at moving into baking. So I map it from the right starting point — are you coming from Registered Nursing (what we were just looking at), or a different role? I don't want to assume.",
+      "citations": [],
+      "roles": []
     }
   }
 }
