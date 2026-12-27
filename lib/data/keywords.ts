@@ -99,13 +99,19 @@ export function wordMatchRank(candidate: string, term: string): 0 | 1 | 2 {
 // The canonical SOC to lead with for a query, or null. Fires when the query carries the acronym
 // as a keyword (e.g. "UX", "teacher looking at UX") OR spells out its alias phrase (e.g. "user
 // experience"); pure, so it is unit-testable and the data layer stays the single place that
-// orders results. Returns the first match when several apply.
-export function canonicalSocFor(term: string, words: string[]): string | null {
+// orders results. Returns the first match when several apply. `via` is the human-readable term
+// the match came through (the alias phrase where there is one, else the acronym), so a caller can
+// disclose the substitution — this is a curated crosswalk, never a direct title hit.
+export function canonicalSocFor(
+  term: string,
+  words: string[],
+): { soc: string; via: string } | null {
   const lower = term.toLowerCase();
   for (const [acronym, soc] of Object.entries(ACRONYM_CANONICAL_SOC)) {
-    if (words.includes(acronym)) return soc;
+    const aliasPhrase = KEYWORD_ALIASES[acronym]?.[0] ?? acronym;
+    if (words.includes(acronym)) return { soc, via: aliasPhrase };
     for (const alias of KEYWORD_ALIASES[acronym] ?? []) {
-      if (lower.includes(alias)) return soc;
+      if (lower.includes(alias)) return { soc, via: alias };
     }
   }
   return null;

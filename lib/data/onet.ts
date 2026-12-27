@@ -24,10 +24,21 @@ import {
  * escaped so they match literally, and every query is bounded with `.limit()`.
  */
 
+// How well a match actually fits the user's text, so the coach can answer confidently vs. frame
+// it as "the closest I have". "strong" = matched on the occupation's OWN title (exact/whole-word);
+// "weak" = reached only through the O*NET crosswalk (an alternate job-title/alias), a loose
+// substring, a description mention, or the fuzzy-typo fallback.
+export type MatchConfidence = "strong" | "weak";
+
 export type OccupationMatch = {
   onet_soc_code: string;
   title: string;
   description: string | null;
+  // Optional + additive so existing callers are unaffected (they degrade gracefully when absent).
+  confidence?: MatchConfidence;
+  // The O*NET alternate job-title/alias the match came through (e.g. "User Experience Researcher"),
+  // so the coach can explain a substitution honestly. null for a direct title/description/fuzzy hit.
+  matchedVia?: string | null;
 };
 
 export const RIASEC_TYPES = [
@@ -142,6 +153,7 @@ async function matchAltTitles(
   const ranked = (hit.data ?? [])
     .map((r) => ({
       code: r.onet_soc_code,
+      jobTitle: r.job_title,
       rank: wordMatchRank(r.job_title, term),
       sources: r.source_count ?? 0,
     }))
@@ -152,10 +164,13 @@ async function matchAltTitles(
 
   const pickedCodes: string[] = [];
   const picked = new Set<string>();
-  for (const { code } of ranked) {
+  // Remember the best-ranked job-title each code was reached through, for matchedVia.
+  const viaByCode = new Map<string, string>();
+  for (const { code, jobTitle } of ranked) {
     if (picked.has(code)) continue;
     picked.add(code);
     pickedCodes.push(code);
+    viaByCode.set(code, jobTitle);
     if (pickedCodes.length >= max) break;
   }
   if (pickedCodes.length === 0) return [];
@@ -166,14 +181,30 @@ async function matchAltTitles(
     .in("onet_soc_code", pickedCodes);
   if (occ.error) throw new Error(`findOccupations(jobTitle→occupation): ${occ.error.message}`);
 
-  // Preserve our ranked order — the `.in()` result order is not guaranteed.
+  // Preserve our ranked order — the `.in()` result order is not guaranteed. Every alt-title hit
+  // is a crosswalk substitution (the query matched a reported job-title, not the role's own
+  // title), so it is "weak" and carries the job-title it came through as matchedVia.
   const byCode = new Map((occ.data ?? []).map((o) => [o.onet_soc_code, o]));
   const out: OccupationMatch[] = [];
   for (const code of pickedCodes) {
     const o = byCode.get(code);
-    if (o) out.push(o);
+    if (o) out.push({ ...o, confidence: "weak", matchedVia: viaByCode.get(code) ?? null });
   }
   return out;
+}
+
+// Stamp each row of a tier with its match provenance before it enters the result set. The first
+// tier to contribute a given code wins (add() dedupes), and tiers run strongest-first, so a code's
+// confidence reflects the best way it was found.
+function tagMatches(
+  rows:
+    | readonly { onet_soc_code: string; title: string; description: string | null }[]
+    | null
+    | undefined,
+  confidence: MatchConfidence,
+  matchedVia: string | null = null,
+): OccupationMatch[] {
+  return (rows ?? []).map((r) => ({ ...r, confidence, matchedVia }));
 }
 
 /**
@@ -217,15 +248,16 @@ export async function findOccupations(
   // designated home role so the transition headline (the coach takes findOccupations()[0]) is
   // the most domain-literal match. Only fires for a recognised acronym/alias; every other query
   // is untouched. A missing/unknown code injects nothing and the normal tiers run as usual.
-  const canonicalSoc = canonicalSocFor(term, keywords(term));
-  if (canonicalSoc) {
+  const canonical = canonicalSocFor(term, keywords(term));
+  if (canonical) {
     const pinned = await supabase
       .from("occupations")
       .select("onet_soc_code, title, description")
-      .eq("onet_soc_code", canonicalSoc)
+      .eq("onet_soc_code", canonical.soc)
       .limit(1);
     if (pinned.error) throw new Error(`findOccupations(pin): ${pinned.error.message}`);
-    add(pinned.data);
+    // A curated acronym→role mapping, not a title hit: weak, disclosed via the alias it matched.
+    add(tagMatches(pinned.data, "weak", canonical.via));
     if (results.length >= limit) return results;
   }
 
@@ -240,24 +272,33 @@ export async function findOccupations(
     if (results.length >= limit) return results;
   }
 
-  // Tier 1 — full-phrase title match (strongest).
+  // Tier 1 — full-phrase title match (strongest). A hit on the role's OWN title is "strong" when
+  // the term lands as a whole word (baker→Bakers), but only "weak" when it's buried in a longer
+  // word (product→Industrial Production Managers) — the same distinction wordMatchRank draws.
   const byTitle = await supabase
     .from("occupations")
     .select("onet_soc_code, title, description")
     .ilike("title", pattern)
     .limit(limit);
   if (byTitle.error) throw new Error(`findOccupations(title): ${byTitle.error.message}`);
-  add(byTitle.data);
+  add(
+    (byTitle.data ?? []).map((r) => ({
+      ...r,
+      confidence: wordMatchRank(r.title, term) < 2 ? ("strong" as const) : ("weak" as const),
+      matchedVia: null,
+    })),
+  );
   if (results.length >= limit) return results;
 
-  // Tier 2 — full-phrase description match.
+  // Tier 2 — full-phrase description match. The role's title isn't what was asked for, so this is
+  // a weak, context-only hit (no alias to disclose).
   const byDesc = await supabase
     .from("occupations")
     .select("onet_soc_code, title, description")
     .ilike("description", pattern)
     .limit(limit);
   if (byDesc.error) throw new Error(`findOccupations(desc): ${byDesc.error.message}`);
-  add(byDesc.data);
+  add(tagMatches(byDesc.data, "weak"));
   if (results.length >= limit) return results;
 
   // Tier 3 — alternate / reported job titles (full phrase).
@@ -287,7 +328,8 @@ export async function findOccupations(
         .ilike("title", likeContains(w))
         .limit(limit);
       if (byKwTitle.error) throw new Error(`findOccupations(kwTitle): ${byKwTitle.error.message}`);
-      add(byKwTitle.data);
+      // One keyword from a multi-word query matched the title — a partial hit, so weak.
+      add(tagMatches(byKwTitle.data, "weak"));
     }
     for (const w of words) {
       if (results.length >= limit) break;
@@ -309,7 +351,8 @@ export async function findOccupations(
     .filter((x) => x.score >= 0.35)
     .sort((a, b) => b.score - a.score)
     .map((x) => x.o);
-  add(fuzzy);
+  // Typo/near-miss fallback — a fuzzy guess, never a confident hit.
+  add(tagMatches(fuzzy, "weak"));
 
   return results;
 }
