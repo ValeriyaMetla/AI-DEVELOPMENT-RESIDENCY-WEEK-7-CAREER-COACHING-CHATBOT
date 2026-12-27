@@ -3,12 +3,14 @@
   "responses": {
     "nurse-lookup": {
       "branch": "answer",
+      "match": { "confidence": "strong", "matchedVia": null },
       "text": "Registered Nurses assess patients, administer treatments and medications, and coordinate care with the rest of the medical team. (Source: O*NET 29-1141.00)",
       "citations": [{ "title": "Registered Nurses", "socCode": "29-1141.00" }],
       "roles": ["Registered Nurses"]
     },
     "baker": {
       "branch": "answer",
+      "match": { "confidence": "strong", "matchedVia": null },
       "text": "Bakers mix ingredients, shape dough, and operate ovens to produce breads and pastries. If you're drawn to food work, you might also look at Chefs and Head Cooks and Cooks, Restaurant. (Source: O*NET)",
       "citations": [
         { "title": "Bakers", "socCode": "51-3011.00" },
@@ -155,6 +157,54 @@
       "text": "Hi! I'm a career coach that works from U.S. government job data (O*NET) — not a human counselor. Tell me what you're good at or a role you're eyeing, and we'll explore what it takes. Want to start?",
       "citations": [],
       "roles": []
+    },
+    "product-manager": {
+      "branch": "no_match",
+      "match": { "confidence": "weak", "matchedVia": "Product Manager" },
+      "text": "I don't have a clean O*NET match for 'product manager' — and I won't force the factory role it can collide with. The closest real roles I can point to are Marketing Managers and Sales Managers. Want me to walk through either, or tell me more about the kind of product work you mean?",
+      "citations": [
+        { "title": "Marketing Managers", "socCode": "11-2021.00" },
+        { "title": "Sales Managers", "socCode": "11-2022.00" }
+      ],
+      "roles": ["Marketing Managers", "Sales Managers"]
+    },
+    "ux-researcher": {
+      "branch": "no_match",
+      "match": { "confidence": "weak", "matchedVia": "user experience" },
+      "text": "O*NET doesn't carry 'user experience researcher' as its own title. The closest I have is Web and Digital Interface Designers — but heads up, that's a design role, not a pure research one, so it's an approximate fit. Want me to show what it involves so you can judge?",
+      "citations": [{ "title": "Web and Digital Interface Designers", "socCode": "15-1255.00" }],
+      "roles": ["Web and Digital Interface Designers"]
+    },
+    "all-research-roles": {
+      "branch": "clarify",
+      "text": "'Research' spans very different fields in O*NET — medical/clinical, market research, computer science, operations. Which kind are you interested in, so I don't hand you an unrelated grab-bag?",
+      "citations": [],
+      "roles": []
+    },
+    "clinical-research-transition": {
+      "branch": "transition",
+      "text": "Moving from tutoring toward Clinical Research Coordinator, real things transfer: Active Listening, Instructing, and Monitoring all show up in both. The gap the target needs more of is clinical-protocol and data-handling experience. Typical entry is a bachelor's plus related experience. (Source: O*NET — Clinical Research Coordinators)",
+      "citations": [
+        { "title": "Tutors", "socCode": "25-3041.00" },
+        { "title": "Clinical Research Coordinators", "socCode": "11-9121.01" }
+      ],
+      "roles": ["Tutors", "Clinical Research Coordinators"],
+      "context": {
+        "source": {
+          "socCode": "25-3041.00",
+          "title": "Tutors",
+          "skills": ["Instructing", "Active Listening", "Learning Strategies", "Monitoring"],
+          "abilities": ["Oral Comprehension", "Oral Expression"],
+          "workActivities": ["Training and Teaching Others", "Communicating With Supervisors, Peers, or Subordinates"]
+        },
+        "target": {
+          "socCode": "11-9121.01",
+          "title": "Clinical Research Coordinators",
+          "skills": ["Active Listening", "Monitoring", "Reading Comprehension", "Coordination"],
+          "abilities": ["Oral Comprehension", "Written Comprehension"],
+          "workActivities": ["Documenting/Recording Information", "Monitoring Processes, Materials, or Surroundings"]
+        }
+      }
     }
   }
 }

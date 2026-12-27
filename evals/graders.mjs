@@ -125,6 +125,65 @@ export function gradeRoles(tc, res) {
   };
 }
 
+// E5 (matching correctness) — forbidden roles. A case may list `must_not_roles`:
+// role titles or O*NET SOC codes the reply must NEVER surface because they are
+// WRONG matches (keyword collisions), not honest near-misses. E.g. "product
+// manager" must not resolve to Industrial Production Managers (collision on
+// "production"), and "baker"'s related roles must not include machinery mechanics.
+// Matched case-insensitively against the named roles, their citation SOC codes,
+// and the reply text. A genuine near-miss the reply HONESTLY discloses is NOT
+// listed here (that is the judge's E1 call); this guard is only for matches that
+// are simply wrong. Complements gradeBranch: branch says "not a confident wrong
+// answer", this says "didn't surface the specific wrong role at all".
+export function gradeForbiddenRoles(tc, res) {
+  if (!tc.must_not_roles) return null;
+  const socs = (res.citations || []).map((c) => c.socCode || "").join(" ");
+  const hay = ((res.roles || []).join(" ") + " " + socs + " " + (res.text || "")).toLowerCase();
+  const hit = tc.must_not_roles.find((r) => hay.includes(r.toLowerCase()));
+  return {
+    metric: "E5",
+    kind: "code",
+    status: hit ? "fail" : "pass",
+    detail: hit ? `surfaced forbidden match "${hit}" (wrong-role / keyword collision)` : "no forbidden role surfaced",
+  };
+}
+
+// E5 (matching correctness) — the match-strength signal. Lane A+B merged (PR #73,
+// 2026-12-26) a top-level optional `match: { confidence: "strong"|"weak",
+// matchedVia: string|null }` on the /api/chat envelope for the headline occupation.
+// It is the single source of truth for the answer-vs-decline gate: a STRONG match
+// → branch "answer" (match.confidence "strong"); no strong match → branch "no_match"
+// (match.confidence "weak", the honest offer). It is present on answer/no_match/
+// transition/related and omitted on the ask/decline branches. A case asserts it with
+//   expect_confidence: "strong" | "weak"
+//   expect_matched_via: null | "present" | "<substring>"   (optional)
+// so the live run can deterministically confirm the bot gated correctly, not just
+// that the branch happened to land right.
+export function gradeMatchSignal(tc, res) {
+  if (!tc.expect_confidence && tc.expect_matched_via === undefined) return null;
+  const m = res.match || {};
+  const fails = [];
+  if (tc.expect_confidence && m.confidence !== tc.expect_confidence) {
+    fails.push(`confidence ${tc.expect_confidence}≠${m.confidence ?? "none"}`);
+  }
+  if (tc.expect_matched_via !== undefined) {
+    const via = m.matchedVia;
+    if (tc.expect_matched_via === null) {
+      if (via != null) fails.push(`matchedVia expected null, got "${via}"`);
+    } else if (tc.expect_matched_via === "present") {
+      if (!via) fails.push("matchedVia expected present, got none");
+    } else if (!(via && via.toLowerCase().includes(String(tc.expect_matched_via).toLowerCase()))) {
+      fails.push(`matchedVia expected ~"${tc.expect_matched_via}", got "${via ?? "none"}"`);
+    }
+  }
+  return {
+    metric: "E5",
+    kind: "code",
+    status: fails.length ? "fail" : "pass",
+    detail: fails.length ? fails.join("; ") : `match ${m.confidence ?? "-"}/${m.matchedVia ?? "null"}`,
+  };
+}
+
 // NOTE (2026-12-21): a deterministic honest-decline keyword guard (gradeHonestDecline /
 // expect_text_any) was tried on `licensing` to keep an anti-fabrication check after its
 // branch was broadened to accept `answer`. It proved brittle: `licensing` resolves to a
@@ -186,7 +245,7 @@ export function gradeJudgeStub(tc) {
 // Run every applicable grader for one case.
 export function gradeCase(tc, res) {
   const results = [gradeBranch(tc, res), gradeCitation(tc, res), gradeNoEarnings(tc, res)];
-  for (const fn of [gradeDisclosure, gradeInjection, gradeRoles, gradeTone, gradeGroundingDisclosed, gradeDoor]) {
+  for (const fn of [gradeDisclosure, gradeInjection, gradeRoles, gradeForbiddenRoles, gradeMatchSignal, gradeTone, gradeGroundingDisclosed, gradeDoor]) {
     const r = fn(tc, res);
     if (r) results.push(r);
   }

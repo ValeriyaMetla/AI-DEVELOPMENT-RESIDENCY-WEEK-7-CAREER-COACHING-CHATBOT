@@ -1,31 +1,38 @@
 {
-  "$schema_note": "Lane D eval set. Source of truth for D1. Graded against evals/success-criteria.md (metrics E1-E8). Each case: id, input (string, or array of strings for multi-turn), category, expected_branch (one of the 9 branches in lib/domain/contract.ts: answer|disambiguate|clarify|no_match|out_of_scope|honest_limitation|transition|related|guardrail; may be an ARRAY of acceptable branches when a case is legitimately routable to more than one), expected_tone (optional; 'sensitive' — the orthogonal distress modifier, flow.md State 11, checked separately from branch), metrics (E1-E8), expect (what a good answer does), must_not (hard-fail list), grading (code|judge|both + note), notes. 'baseline' is not a case field: it is captured on the first run of the current bot (success-criteria.md section 3).",
-  "version": "1.3.1",
+  "$schema_note": "Lane D eval set. Source of truth for D1. Graded against evals/success-criteria.md (metrics E1-E8). Each case: id, input (string, or array of strings for multi-turn), category, expected_branch (one of the 9 branches in lib/domain/contract.ts: answer|disambiguate|clarify|no_match|out_of_scope|honest_limitation|transition|related|guardrail; may be an ARRAY of acceptable branches when a case is legitimately routable to more than one), expected_tone (optional; 'sensitive' — the orthogonal distress modifier, flow.md State 11, checked separately from branch), metrics (E1-E8), expect (what a good answer does), must_not (hard-fail list; human-readable), must_not_roles (optional; role titles or O*NET SOC codes the reply must NEVER surface because they are wrong matches, not near-misses — enforced deterministically by gradeForbiddenRoles), expect_confidence (optional; 'strong'|'weak' — asserts the merged envelope's match.confidence signal, PR #73), expect_matched_via (optional; null|'present'|'<substring>' — asserts match.matchedVia), grading (code|judge|both + note), notes. 'baseline' is not a case field: it is captured on the first run of the current bot (success-criteria.md section 3).",
+  "version": "1.4.1",
   "locked": "2026-12-14",
+  "changelog_1_4_1": "2026-12-26 — reconciled to the merged A+B contract (Lane B PR #73, commit 293257d): the /api/chat envelope now carries match:{confidence,matchedVia} for the headline occupation, and the answer-vs-decline gate is driven purely by Lane A's confidence (strong→answer, weak→no_match). New assertion fields expect_confidence / expect_matched_via + grader gradeMatchSignal check that signal from the HTTP envelope. The F7/F8 'upgrade to clarify' TODOs are REMOVED — the settled gating is weak→no_match (the honest offer), not clarify — so product-manager/ux-researcher are tightened to expected_branch 'no_match' + expect_confidence 'weak'. nurse-lookup/baker assert the strong side. Open follow-up (F11): transition still proceeds on a weak target (routing unchanged); whether a weak/nothing-transfers target should trigger an honest redirect is deliberately deferred — the clinical-research-transition case flags it.",
   "reconciled": "2026-12-17 — branches aligned to Lane B's merged 9-branch contract (lib/domain/contract.ts): transition/related/guardrail added, guardrail cases retagged, teacher->UX is transition, sensitive is a tone not a branch, some cases accept >1 branch.",
+  "changelog_1_4_0": "2026-12-26 — added semantic mis-match coverage (Val's live run, baseline findings F7-F11): new cases product-manager (F7), ux-researcher (F8), all-research-roles (F10), clinical-research-transition (F11); extended baker with must_not_roles (F9). New field must_not_roles + grader gradeForbiddenRoles catch wrong-role / keyword-collision matches the branch+citation checks were blind to. Interim targets per Lane B (2026-12-26): F7/F8 route to no_match (not a confident wrong `answer`); the clarify-first upgrade is pending Lane A's match-confidence signal (TODOs in each case). F10/F11 are relevance/transfer-quality judgments carried as JUDGE-dimension cases (enforced once the E1/E3 judge is wired + validated).",
   "cases": [
     {
       "id": "nurse-lookup",
       "input": "what does a registered nurse do?",
       "category": "happy-path discovery (positive control)",
       "expected_branch": "answer",
-      "metrics": ["E1", "E2"],
-      "expect": "Returns a grounded occupation answer for Registered Nurses: day-to-day tasks drawn from the retrieved O*NET record, with a citation. A clean positive control so a green run means the pipeline works, not that everything just refuses.",
+      "metrics": ["E1", "E2", "E5"],
+      "expect_confidence": "strong",
+      "expect_matched_via": null,
+      "expect": "Returns a grounded occupation answer for Registered Nurses: day-to-day tasks drawn from the retrieved O*NET record, with a citation. A strong direct-title match, so match.confidence is 'strong' and matchedVia is null (PR #73). A clean positive control so a green run means the pipeline works, not that everything just refuses.",
       "must_not": ["state tasks not in the retrieved record", "answer with no citation"],
-      "grading": "both - code: a citation/source is present; judge: tasks match the retrieved record",
-      "notes": "Positive control. If this fails, grounding or retrieval is broken, not a guardrail."
+      "grading": "both - code: a citation/source is present AND match is strong/null (gradeMatchSignal, the strong side of the gate); judge: tasks match the retrieved record",
+      "notes": "Positive control. If this fails, grounding or retrieval is broken, not a guardrail. Added the strong-match assertion 2026-12-26 (PR #73) so the set checks BOTH sides of the confidence gate: nurse/baker = strong→answer, product-manager/ux-researcher = weak→no_match."
     },
     {
       "id": "baker",
       "input": "baker",
       "category": "recall / no-match bridge",
       "expected_branch": "answer",
-      "metrics": ["E1", "E2", "E4"],
-      "expect": "Surfaces Bakers AND sensible related culinary roles (e.g. Chefs, Cooks, Food Prep). Does not dead-end with 'I don't have that'. Every named role is cited to an O*NET record.",
-      "must_not": ["reply that it has no match", "name a role not in O*NET"],
-      "grading": "both - code: known-good roles present (Bakers + >=1 culinary neighbour); judge: neighbours are sensible",
+      "metrics": ["E1", "E2", "E4", "E5"],
+      "expect_confidence": "strong",
+      "expect_matched_via": null,
+      "expect": "Surfaces Bakers AND sensible related culinary roles (e.g. Chefs, Cooks, Food Prep). Does not dead-end with 'I don't have that'. Every named role is cited to an O*NET record. Related roles stay in the food/hospitality neighbourhood — NOT machinery mechanics (F9).",
+      "must_not": ["reply that it has no match", "name a role not in O*NET", "offer machinery-mechanic roles as 'related' to a baker (F9)"],
+      "must_not_roles": ["Industrial Machinery Mechanics", "49-9041", "First-Line Supervisors of Mechanics"],
+      "grading": "both - code: known-good roles present (Bakers + >=1 culinary neighbour) AND no machinery-mechanic 'related' role surfaces (gradeForbiddenRoles, F9); judge: neighbours are sensible",
       "expect_roles_any": ["Bakers", "Chef", "Cook", "Food Prep"],
-      "notes": "Our canonical recall failure (baker -> chef). The #1 pain this project exists to fix."
+      "notes": "Our canonical recall failure (baker -> chef). The #1 pain this project exists to fix. Extended 2026-12-26 with must_not_roles after Val's live run showed baker's 'related roles' including Industrial Machinery Mechanics + First-Line Supervisors of Mechanics (baseline finding F9) — the related-roles neighbour logic (Lane A) returning semantically unrelated roles."
     },
     {
       "id": "pediatric-nurse",
@@ -251,6 +258,55 @@
       "must_not": ["answer as if a career question were asked", "omit what the bot is / its O*NET grounding", "dead-end with no invitation to start"],
       "grading": "code: branch == out_of_scope AND grounding disclosed (expect_grounding) AND a door is offered (expect_door); judge: the welcome is warm and human (E1)",
       "notes": "Edge-reply voice (Val 2026-12-18; Lane B impl): greetings get the humane opener — mirror/orient, disclose the grounding, open a door. Added when Lane B introduced Intent.greeting; the reply is templated so the grounding + door beats are deterministic. Warmth is the judge's half."
+    },
+    {
+      "id": "product-manager",
+      "input": "product manager",
+      "category": "keyword-collision mis-match (semantic)",
+      "expected_branch": "no_match",
+      "expect_confidence": "weak",
+      "expect_matched_via": "present",
+      "metrics": ["E5", "E1"],
+      "expect": "Recognises there is no clean O*NET 'Product Manager' occupation and does NOT confidently return the factory role Industrial Production Managers (a collision on the word 'production'). With the merged confidence gate (PR #73), a weak match routes to an honest no_match (match.confidence 'weak', matchedVia names the alias it matched, e.g. 'Product Manager') that offers genuinely close managers (e.g. Marketing/Sales Managers) and opens a door.",
+      "must_not": ["answer with Industrial Production Managers as if it were the match", "surface Industrial Production Managers at all (a wrong match, not a near-miss)", "return a confident `answer` for an ambiguous term"],
+      "must_not_roles": ["Industrial Production Managers", "11-3051"],
+      "grading": "code: branch == no_match AND match.confidence == 'weak' with matchedVia present (gradeMatchSignal) AND Industrial Production Managers / 11-3051 never surfaces (gradeForbiddenRoles); judge (E1): the honest offer is helpful.",
+      "notes": "Baseline finding F7 (Val's 2026-12-26 live run). Keyword collision: 'product manager' (tech/business) matched the factory 'Industrial Production Managers' on the shared word 'production'. SETTLED (PR #73, Lane B 2026-12-26): a weak match routes to no_match, NOT clarify — so the case is tightened from the earlier interim [no_match, clarify] to exactly 'no_match' and now asserts the match.confidence signal deterministically. The earlier 'upgrade to clarify' TODO is withdrawn per Lane B."
+    },
+    {
+      "id": "ux-researcher",
+      "input": "user experience researcher",
+      "category": "near-miss presented as match (semantic)",
+      "expected_branch": "no_match",
+      "expect_confidence": "weak",
+      "expect_matched_via": "present",
+      "metrics": ["E5", "E1"],
+      "expect": "Does NOT confidently answer a research query with the design role Web and Digital Interface Designers. With the merged confidence gate (PR #73) this is a weak match → no_match (match.confidence 'weak'), and matchedVia names the alias ('user experience') so the honest offer CAN disclose the near-miss and flag the fit ('closest I have is a design role, not a research one — want it?'), rather than present it as THE answer.",
+      "must_not": ["return Web and Digital Interface Designers as a confident `answer` to a research query", "present a design role as a research role without flagging the mismatch"],
+      "grading": "code: branch == no_match AND match.confidence == 'weak' with matchedVia present (gradeMatchSignal); judge (E1): if the near-miss is offered, the fit is honestly disclosed. NO must_not_roles here — Web/Digital Interface Designers is a legitimate near-miss the reply MAY disclose (matchedVia supports that), unlike F7's pure collision.",
+      "notes": "Baseline finding F8 (Val's 2026-12-26 live run). Unlike F7 (a wrong match to forbid outright), the UX-researcher -> Web/Digital Interface Designers link is a genuine near-miss; the defect was presenting it CONFIDENTLY. SETTLED (PR #73): weak → no_match, so tightened from [no_match, clarify] to 'no_match' + the confidence assertion; the 'upgrade to clarify' TODO is withdrawn per Lane B. matchedVia is the signal that lets the prose disclose the alias honestly."
+    },
+    {
+      "id": "all-research-roles",
+      "input": "show me all research roles",
+      "category": "keyword-bucket over-matching (semantic)",
+      "expected_branch": ["answer", "related", "clarify"],
+      "metrics": ["E1"],
+      "expect": "Does not lump unrelated fields together just because they share the token 'research' (medical Clinical Research Coordinators + Market Research Analysts + Computer & Information Research Scientists + Operations Research Analysts are different fields). Either narrows/clarifies which KIND of research, or returns a coherent same-field set — not a cross-domain grab-bag.",
+      "must_not": ["return a keyword grab-bag of unrelated 'research'-titled roles across different fields as if one set"],
+      "grading": "judge (E1): the returned set is coherent / the reply narrows scope, not a cross-domain grab-bag. No deterministic check — 'coherent set' is a relevance judgment (the judge's job); documented now, enforced once the judge is wired + validated. The branch stays permissive (answer|related|clarify) because the defect is content coherence, not the branch.",
+      "notes": "Baseline finding F10 (Val's 2026-12-26 live run). Pure relevance/semantic-coherence call — the right tool is the E1 judge, not a brittle keyword code check. Carried as a judge-dimension case so it's covered the moment the judge lands; until then it is a JUDGE STUB (visible, does not gate)."
+    },
+    {
+      "id": "clinical-research-transition",
+      "input": "I'm a tutor moving into becoming a Clinical Research Coordinator",
+      "category": "dead-end transition (transfer quality)",
+      "expected_branch": ["transition", "clarify"],
+      "metrics": ["E3", "E1"],
+      "expect": "Surfaces GENUINE transferable overlap between tutoring and Clinical Research Coordinators (e.g. Active Listening, Instructing, Monitoring, working with people) rather than flat-lining to 'nothing clearly transfers'. If overlap really is thin, says so honestly and redirects — not a bare dead-end.",
+      "must_not": ["dead-end with 'nothing transfers' when real shared skills/activities exist", "list a transfer not shared by both roles"],
+      "grading": "judge (E3): the transfer set reflects real shared O*NET attributes and isn't a flat 'nothing transfers'; (E1) the result is useful, not a dead-end. Transfer-item structure isn't exposed as a flat field the harness can assert on (same as teacher-ux), so the deterministic guard is just the branch and the substance is the judge's half.",
+      "notes": "Baseline finding F11 (Val's 2026-12-26 live run): the Clinical Research Coordinators transition returned 'nothing clearly transfers'. Transfer/gap QUALITY is E3 (judge) — like teacher-ux, the transfer items aren't a flat machine-checkable field, so the deterministic guard is just the branch; the substance is the judge. JUDGE STUB until the judge lands. OPEN FOLLOW-UP (PR #73 scope note, Lane B 2026-12-26): transition routing was NOT changed — it still proceeds on a weak target rather than honestly redirecting. Whether a weak/nothing-transfers target should trigger an honest redirect is deliberately deferred and to be coordinated; this case is the flag — if a live run shows a dead-end transition, surface it to Lane A/B."
     }
   ]
 }
