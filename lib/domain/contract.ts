@@ -83,6 +83,8 @@ export type OccupationBlock = {
     skills?: string[];
     knowledge?: string[];
     tasks?: string[];
+    technologySkills?: { tool: string; hot: boolean; inDemand: boolean }[]; // the role's real
+    //                        tools (F16); pre-sorted, capped; absent/empty → UI hides the block
     preparation?: string;
   };
   nextSteps?: Chip[]; //       e.g. "See what transfers" → routes to transition
