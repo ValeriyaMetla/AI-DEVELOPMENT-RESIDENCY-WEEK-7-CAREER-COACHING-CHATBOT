@@ -13,7 +13,17 @@ import {
   KEYWORD_ALIASES,
   canonicalSocFor,
   wordMatchRank,
+  pickAmbiguityReps,
+  socFamily,
 } from "./keywords";
+
+// Synthetic O*NET title rows for the ambiguity tests (real SOC codes + titles).
+const TEACHERS = [
+  { onet_soc_code: "25-2021.00", title: "Elementary School Teachers, Except Special Education" },
+  { onet_soc_code: "25-2031.00", title: "Secondary School Teachers, Except Special and Career/Technical Education" },
+  { onet_soc_code: "25-1011.00", title: "Business Teachers, Postsecondary" },
+  { onet_soc_code: "25-1022.00", title: "Mathematical Science Teachers, Postsecondary" },
+];
 
 test("keeps real job-domain acronyms the <3-char filter used to drop", () => {
   for (const acr of ["ux", "hr", "qa"]) {
@@ -81,4 +91,45 @@ test("pins UX queries to the canonical design SOC, via acronym or alias phrase",
   });
   assert.equal(canonicalSocFor("data analyst", keywords("data analyst")), null);
   assert.equal(canonicalSocFor("baker", keywords("baker")), null);
+});
+
+test("socFamily is the 6-char NN-NNN prefix (separates teacher kinds)", () => {
+  assert.equal(socFamily("25-2021.00"), "25-202"); // Elementary
+  assert.equal(socFamily("25-2031.00"), "25-203"); // Secondary
+  assert.equal(socFamily("25-1011.00"), "25-101"); // Business, Postsecondary
+});
+
+test("flags a vague role term (teacher) as ambiguous with one rival per SOC family", () => {
+  const { ambiguous, rivals } = pickAmbiguityReps("teacher", TEACHERS);
+  assert.equal(ambiguous, true);
+  // 4 matches span 3 families (25-202, 25-203, 25-101, 25-102) → one representative each, SOC order.
+  assert.deepEqual(
+    rivals.map((r) => r.onet_soc_code),
+    ["25-1011.00", "25-1022.00", "25-2021.00", "25-2031.00"],
+  );
+});
+
+test("a specific role (one title) is NOT ambiguous and must still answer", () => {
+  const rn = [{ onet_soc_code: "29-1141.00", title: "Registered Nurses" }];
+  assert.deepEqual(pickAmbiguityReps("registered nurse", rn), { ambiguous: false, rivals: [] });
+});
+
+test("substring-in-a-word never counts as a rival (product ≠ Production)", () => {
+  // "product" is buried in "Production" (wordMatchRank 2), so none of these are whole-word hits.
+  const prod = [
+    { onet_soc_code: "11-3051.00", title: "Industrial Production Managers" },
+    { onet_soc_code: "51-1011.00", title: "First-Line Supervisors of Production and Operating Workers" },
+    { onet_soc_code: "51-9199.00", title: "Production Workers, All Other" },
+  ];
+  assert.deepEqual(pickAmbiguityReps("product", prod), { ambiguous: false, rivals: [] });
+});
+
+test("whole-word matches confined to ONE family are not ambiguous (threshold guards over-asking)", () => {
+  // Three matches, but all in family 29-114 → below the ≥2-families bar, so it answers directly.
+  const oneFamily = [
+    { onet_soc_code: "29-1141.00", title: "Registered Nurses" },
+    { onet_soc_code: "29-1141.01", title: "Acute Care Nurses" },
+    { onet_soc_code: "29-1141.03", title: "Critical Care Nurses" },
+  ];
+  assert.equal(pickAmbiguityReps("nurses", oneFamily).ambiguous, false);
 });
