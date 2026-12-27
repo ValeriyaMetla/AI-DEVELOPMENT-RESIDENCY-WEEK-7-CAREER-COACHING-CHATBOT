@@ -415,6 +415,27 @@ h3 {
   color: var(--accent);
 }
 
+/* F16: the role's real, role-defining tasks, shown up front (not buried in the expander) */
+.occ-tasks {
+  margin: 0.2rem 0 0.6rem;
+}
+
+.occ-tasks h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0 0 0.3rem;
+}
+
+/* Shared task list (transition F14 + lookup F16) */
+.task-list {
+  margin: 0.2rem 0 0.4rem;
+  padding-left: 1.2rem;
+}
+
+.task-list li {
+  margin: 0.15rem 0;
+}
+
 .occ-detail {
   margin: 0.25rem 0 0.6rem;
   border-top: 1px solid var(--border);

@@ -507,11 +507,7 @@ function TransitionBlock({
         {targetTasks && targetTasks.length > 0 && (
           <section className="transition-block">
             <h3>What this role actually does day-to-day</h3>
-            <ul>
-              {targetTasks.map((task, i) => (
-                <li key={i}>{task}</li>
-              ))}
-            </ul>
+            <TaskList tasks={targetTasks} />
           </section>
         )}
 
@@ -682,12 +678,26 @@ function AnswerBlock({
   );
 }
 
+// A plain list of role-defining tasks (untrusted model output → text nodes, no markup).
+// Shared by the transition card (F14) and the lookup card (F16) so the real craft of a
+// role is shown the same way wherever it appears.
+function TaskList({ tasks }: { tasks: string[] }) {
+  return (
+    <ul className="task-list">
+      {tasks.map((task, i) => (
+        <li key={i}>{task}</li>
+      ))}
+    </ul>
+  );
+}
+
 function OccupationCard({ occ, onChip }: { occ: OccupationBlock; onChip: (q: string) => void }) {
+  // Tasks are now shown in their own visible section (F16), so the expander carries only
+  // the generic skills/knowledge/preparation.
   const hasDetail =
     occ.detail &&
     (occ.detail.skills?.length ||
       occ.detail.knowledge?.length ||
-      occ.detail.tasks?.length ||
       occ.detail.preparation);
   return (
     <article className="occ-card">
@@ -698,6 +708,13 @@ function OccupationCard({ occ, onChip }: { occ: OccupationBlock; onChip: (q: str
           <span className="occ-why-label">Why it fits:</span> {occ.whyItFits}
         </p>
       )}
+
+      {occ.detail?.tasks?.length ? (
+        <section className="occ-tasks">
+          <h3>What this role actually involves</h3>
+          <TaskList tasks={occ.detail.tasks} />
+        </section>
+      ) : null}
 
       {hasDetail && (
         <details className="occ-detail">
@@ -711,18 +728,6 @@ function OccupationCard({ occ, onChip }: { occ: OccupationBlock; onChip: (q: str
             <p>
               <strong>Knowledge:</strong> {occ.detail.knowledge.join(", ")}
             </p>
-          ) : null}
-          {occ.detail?.tasks?.length ? (
-            <>
-              <p>
-                <strong>What you'd do:</strong>
-              </p>
-              <ul>
-                {occ.detail.tasks.map((task, i) => (
-                  <li key={i}>{task}</li>
-                ))}
-              </ul>
-            </>
           ) : null}
           {occ.detail?.preparation ? (
             <p>
