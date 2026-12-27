@@ -148,6 +148,13 @@ const SAMPLE_TRANSITION: CoachResponse = {
   roles: ["Secondary School Teachers", "Web and Digital Interface Designers"],
   source: { title: "Secondary School Teachers", socCode: "25-2031.00" },
   target: { title: "Web and Digital Interface Designers", socCode: "15-1255.01" },
+  targetTasks: [
+    "Design the layout and navigation of websites and app screens",
+    "Create wireframes, mockups, and interactive prototypes",
+    "Run usability tests and fold the findings back into the design",
+    "Build and maintain design systems and style guides",
+    "Work with developers to get the designs built accurately",
+  ],
   transfers: [
     { label: "Instructing", kind: "skill" },
     { label: "Active Listening", kind: "skill" },

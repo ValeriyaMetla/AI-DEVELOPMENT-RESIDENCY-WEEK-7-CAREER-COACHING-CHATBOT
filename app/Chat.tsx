@@ -481,7 +481,7 @@ function TransitionBlock({
 }: {
   response: Extract<CoachResponse, { branch: "transition" }>;
 }) {
-  const { source, target, transfers, gaps, preparation, stepFlag, citations } = response;
+  const { source, target, targetTasks, transfers, gaps, preparation, stepFlag, citations } = response;
   return (
     <>
       <CoachText text={response.text} />
@@ -502,6 +502,17 @@ function TransitionBlock({
           <p className="step-flag" role="note">
             {stepFlag}
           </p>
+        )}
+
+        {targetTasks && targetTasks.length > 0 && (
+          <section className="transition-block">
+            <h3>What this role actually does day-to-day</h3>
+            <ul>
+              {targetTasks.map((task, i) => (
+                <li key={i}>{task}</li>
+              ))}
+            </ul>
+          </section>
         )}
 
         <section className="transition-block">

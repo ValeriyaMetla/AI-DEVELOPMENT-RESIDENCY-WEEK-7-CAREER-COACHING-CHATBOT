@@ -85,6 +85,8 @@ export type CoachResponse =
       branch: "transition";
       source?: Citation;
       target: Citation;
+      /** The target role's role-defining core tasks (the concrete craft, not attributes). Optional; omit → section hidden. */
+      targetTasks?: string[];
       transfers: Transfer[];
       gaps: Gap[];
       preparation?: Preparation | string;
