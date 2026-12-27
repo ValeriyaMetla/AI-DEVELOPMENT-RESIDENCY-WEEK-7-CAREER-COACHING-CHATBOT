@@ -498,6 +498,27 @@ async function handleInterestMatch(
 const NEAR_MISS_OFFER =
   'STYLE: The exact thing the user named is NOT an occupation in the data. In one or two warm sentences: say that plainly, name that you work from U.S. government job data (O*NET), then OFFER the listed roles as options to consider, for example "the closest I have are X or Y, want either?". If a listed role shows the O*NET title or alias it was found through, you may name it so the substitution is transparent (for example "O*NET lists this under the title \'user experience\'"). Do NOT describe any single role in detail or present it as if it answered their request. Do NOT use em dashes. End by inviting them to pick one or tell you more.';
 
+/**
+ * A "modified-alias cousin": a candidate that matched only because an O*NET alias
+ * WRAPS the user's query in an extra domain qualifier — query "product manager" →
+ * alias "Geothermal Product Manager" (Geothermal Production Managers, a manufacturing
+ * role). The query sits inside the alias as a contiguous phrase but the alias adds
+ * qualifier words, so the role is a coincidental cousin of an unrelated field, not a
+ * real near-miss. We drop these from the no_match OFFER so we don't hold out a
+ * misleading option (F7). This only CURATES the offer on the data layer's matchedVia
+ * label; it never re-ranks or recomputes relevance (that stays Lane A's, per
+ * judge-arch). The clean-alias false-friend case (exact "Product Manager" →
+ * Industrial Production Managers) is NOT caught here — that is Lane A's crosswalk fix.
+ */
+function isModifiedAliasCousin(query: string, m: OccupationMatch): boolean {
+  const via = m.matchedVia?.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!via) return false;
+  const q = query.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!q || via === q) return false; // exact/clean alias is not "modified"
+  const extraWords = via.split(" ").length > q.split(" ").length;
+  return extraWords && via.includes(q); // query wrapped (contiguously) in extra qualifiers
+}
+
 /** no_match — in scope, near-miss: OFFER the closest REAL retrieved roles (cited). */
 async function nearMiss(
   message: string,
@@ -505,7 +526,11 @@ async function nearMiss(
   matches: OccupationMatch[],
   history: HistoryTurn[],
 ): Promise<CoachResponse> {
-  const closest = matches.slice(0, 4);
+  // Curate the offer: drop modified-alias cousins (coincidental same-token matches in
+  // unrelated fields). Keep the raw set as a fallback so we never hand back an EMPTY
+  // offer — a weak option still beats a dead-end (S5).
+  const curated = matches.filter((m) => !isModifiedAliasCousin(query, m));
+  const closest = (curated.length > 0 ? curated : matches).slice(0, 4);
   const dataBlock = matchesToDataBlock(
     `No O*NET occupation is titled exactly "${query.trim()}". The closest real occupations are:`,
     closest,
