@@ -1,6 +1,7 @@
 import "server-only";
 import { callModel } from "@/lib/data/openrouter";
 import {
+  detectAmbiguity,
   findOccupations,
   findOccupationsWithRelated,
   getOccupationProfile,
@@ -437,6 +438,13 @@ async function handleOccupationInfo(
   query: string,
   history: HistoryTurn[],
 ): Promise<CoachResponse> {
+  // GATE (ADR-0015): a vague term that names a whole FAMILY ("teacher") must not resolve to
+  // an arbitrary member — ask which, offering the family reps. Deterministic (Lane A's
+  // detectAmbiguity). Specific terms (nurse, baker) are not ambiguous and fall straight
+  // through to the normal lookup below.
+  const ambiguity = await detectAmbiguity(query);
+  if (ambiguity.ambiguous) return disambiguateMatches(query, ambiguity.rivals);
+
   // findOccupationsWithRelated fills thin results with O*NET neighbours, so a loose
   // query ("baker") still yields a real set instead of a dead-end (A4 recall).
   const matches = await findOccupationsWithRelated(query, 5);
@@ -581,6 +589,40 @@ function isModifiedAliasCousin(query: string, m: OccupationMatch): boolean {
   return extraWords && via.includes(q); // query wrapped (contiguously) in extra qualifiers
 }
 
+// ── The resolution gate (ADR-0015) ───────────────────────────────────────────
+// One rule wherever a vague term resolves to a SINGLE occupation. `matchKind` is the data
+// layer's provenance (Lane A); turning it into a behaviour BUCKET is our policy (judge-arch
+// — the facts live in the data layer, the bucket policy in the domain layer).
+//   strong    a whole-word hit of the role's OWN title → proceed (answer / run the map)
+//   collision a text-accident — a buried substring, a description-only mention, or a
+//             modified-alias cousin → suppress; never surface or confirm it (F7)
+//   near-miss a real adjacent role (alias / crosswalk pin / fuzzy typo) → confirm or offer
+// Ambiguity (the term names a whole FAMILY) is orthogonal — handled via detectAmbiguity.
+type ResolutionBucket = "strong" | "collision" | "near-miss";
+
+function bucketOf(query: string, m: OccupationMatch): ResolutionBucket {
+  // A modified-alias cousin arrives through an alias (matchKind "alias"), but the alias only
+  // wraps the query in extra qualifiers from another field ("Geothermal Product Manager") —
+  // a collision, not a near-miss. Check it before matchKind (F7, the cousin case).
+  if (isModifiedAliasCousin(query, m)) return "collision";
+  switch (m.matchKind) {
+    case "title":
+      return "strong";
+    case "substring":
+    case "description":
+      return "collision";
+    case "alias":
+    case "pin":
+    case "fuzzy":
+      return "near-miss";
+    default:
+      // matchKind absent (a match from before Lane A added it, or a related fill-in that
+      // carries no provenance): fall back to confidence — strong proceeds; an unknown weak
+      // kind is treated as a near-miss (confirm), never silently dropped or asserted.
+      return m.confidence === "strong" ? "strong" : "near-miss";
+  }
+}
+
 /** no_match — in scope, near-miss: OFFER the closest REAL retrieved roles (cited). */
 async function nearMiss(
   message: string,
@@ -591,7 +633,9 @@ async function nearMiss(
   // Curate the offer: drop modified-alias cousins (coincidental same-token matches in
   // unrelated fields). Keep the raw set as a fallback so we never hand back an EMPTY
   // offer — a weak option still beats a dead-end (S5).
-  const curated = matches.filter((m) => !isModifiedAliasCousin(query, m));
+  // Drop collisions (text-accidents + modified-alias cousins) from the OFFER. bucketOf
+  // generalises the old isModifiedAliasCousin-only filter with Lane A's matchKind (F7).
+  const curated = matches.filter((m) => bucketOf(query, m) !== "collision");
   const closest = (curated.length > 0 ? curated : matches).slice(0, 4);
 
   // When the offered roles scatter across 3+ O*NET major groups (the SOC prefix, e.g.
@@ -636,6 +680,28 @@ function disambiguate(term: string, readings: string[]): CoachResponse {
     citations: [],
     roles: [],
     options: readings.map((r) => ({ label: r, prefill: r })),
+  };
+}
+
+// detectAmbiguity returns rivals as full matches (one representative per SOC family, SOC
+// order); offer the top 3 titles as the disambiguation options (ADR-0015).
+function disambiguateMatches(term: string, rivals: OccupationMatch[]): CoachResponse {
+  return disambiguate(
+    term,
+    rivals.slice(0, 3).map((r) => r.title),
+  );
+}
+
+// A weak NEAR-MISS target: name the closest real role and confirm the direction before
+// mapping transfers/gap, so the analysis never rests on a target we only loosely matched
+// (ADR-0015; F8/F17 weak target). A clarify — it asserts no transition as fact.
+function confirmTarget(targetQuery: string, target: OccupationMatch): CoachResponse {
+  const via = target.matchedVia ? ` (O*NET lists it under "${target.matchedVia}")` : "";
+  return {
+    branch: "clarify",
+    text: `I don't have "${targetQuery}" as an exact O*NET role, but the closest is ${target.title}${via}. Is that the move you mean? If so I'll map what transfers and the gap to close; if not, tell me the target role.`,
+    citations: [],
+    roles: [],
   };
 }
 
@@ -741,6 +807,16 @@ async function handleTransition(
   }
   const target = targetMatches[0];
 
+  // GATE the target (ADR-0015). A collision (text-accident) is not a real target role, and
+  // no source can map to it, so short-circuit it like a missing target right away. The
+  // ambiguity + near-miss checks come AFTER the source gate (source first).
+  const targetBucket = bucketOf(targetQuery, target);
+  if (targetBucket === "collision") {
+    return honestLimitation(
+      `I don't have "${targetQuery}" as a role in my data, so I can't map that move yet. I work from U.S. government job data (O*NET). Give me a target job that's in it (or describe the work) and I'll show what transfers from where you are and the gap to close.`,
+    );
+  }
+
   const sourceQuery = intent.sourceQuery?.trim();
 
   // F12 grounding: a transfer map is only honest about a current role the user STATED in
@@ -765,8 +841,24 @@ async function handleTransition(
     };
   }
 
+  // Source is STATED (F12 passed). Resolve the SOURCE before the target (ADR-0015: source
+  // first). An ambiguous source — "I'm a teacher moving to UX" — must ask WHICH teacher
+  // rather than pick an arbitrary one and assert it (F17 source).
+  const sourceAmb = await detectAmbiguity(sourceQuery);
+  if (sourceAmb.ambiguous) return disambiguateMatches(sourceQuery, sourceAmb.rivals);
+
+  // Now the target's finer gates. Ambiguous target → ask which; weak near-miss → confirm
+  // the direction before mapping (don't build transfer/gap on a loosely-matched target).
+  const targetAmb = await detectAmbiguity(targetQuery);
+  if (targetAmb.ambiguous) return disambiguateMatches(targetQuery, targetAmb.rivals);
+  if (targetBucket === "near-miss") return confirmTarget(targetQuery, target);
+
+  // Accept the source match unless it is a collision — a text-accident is not a real current
+  // role, so fall to the honest "not in O*NET" path rather than mapping from a wrong-family
+  // source (never assert a transfer map off a collision).
   const sourceMatches = await findOccupations(sourceQuery, 3);
-  const source = sourceMatches[0] ?? null;
+  const sourceTop = sourceMatches[0] ?? null;
+  const source = sourceTop && bucketOf(sourceQuery, sourceTop) !== "collision" ? sourceTop : null;
 
   // Transfer/gap needs source+target TransitionProfiles; prep + Job-Zone step need the
   // full profiles. Targeted, parallel reads (this is the richest, least-frequent branch).

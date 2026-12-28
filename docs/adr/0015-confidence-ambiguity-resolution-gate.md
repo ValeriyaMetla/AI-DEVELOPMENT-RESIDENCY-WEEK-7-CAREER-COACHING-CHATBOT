@@ -65,8 +65,10 @@ user's term as fact either*.
   query token matched only as a *buried substring* (inside a larger word, never whole-word) —
   Lane A's `matchKind = substring`; it is a **near-miss** when it matched as a real alias,
   crosswalk pin, or typo-fuzzy (`matchKind = alias | pin | fuzzy`). A description-only hit
-  (`matchKind = description`) is treated as a **near-miss** too — disclose and confirm, don't
-  silently drop. Lane B maps `matchKind → bucket`; the bucket **policy** stays in the domain
+  (`matchKind = description`) is a **collision** too — an incidental mention in the description
+  prose, not a real alternate title, so it is suppressed like a buried substring (collision =
+  matched by accident of text; near-miss = matched to a real alternate identifier of a role).
+  Lane B maps `matchKind → bucket`; the bucket **policy** stays in the domain
   layer (judge-arch) while the match **facts** stay in Lane A. We deliberately do **not** use
   SOC-major-family distance — that needs a resolved reference role a bare term doesn't have; the
   buried-substring test is what actually catches F7 (verified live: all four Production Managers
@@ -92,7 +94,7 @@ user's term as fact either*.
   `detectAmbiguity` like any term.
 - **Lane B (domain):** replace the scattered per-branch checks (no-source, inherited-source,
   ambiguous-source, weak-target) with this one gate at each term→occupation point. Map
-  `match.matchKind → bucket` (title→strong, substring→collision, alias/pin/fuzzy/description→
+  `match.matchKind → bucket` (title→strong, substring/description→collision, alias/pin/fuzzy→
   near-miss) and call `detectAmbiguity` for the ambiguous case; **own the which-kind→which-bucket
   policy** (it supersedes the ad-hoc F7 `isModifiedAliasCousin` / `nearMiss` checks, which this
   generalises). Consume the signal; never recompute relevance (that stays Lane A's — judge-arch).
