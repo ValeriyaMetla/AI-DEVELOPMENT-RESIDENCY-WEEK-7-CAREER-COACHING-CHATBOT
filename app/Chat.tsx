@@ -690,7 +690,7 @@ function OccupationCard({ occ, onChip }: { occ: OccupationBlock; onChip: (q: str
 
       {hasDetail && (
         <details className="occ-detail">
-          <summary>More about this role</summary>
+          <summary>Top skills, knowledge &amp; how to get in</summary>
           {occ.detail?.skills?.length ? (
             <p>
               <strong>Top skills:</strong> {occ.detail.skills.join(", ")}
