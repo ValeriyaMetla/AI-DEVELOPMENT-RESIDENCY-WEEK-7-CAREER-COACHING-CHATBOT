@@ -39,10 +39,11 @@ is either a lexical accident or a genuine near-neighbour, and the two must be ha
 
 - **strong → proceed** (answer / run the analysis). *Always.* The gate may never downgrade a
   strong match to a question — this is the invariant that keeps the bot useful.
-- **weak collision** (shares only a surface token, wrong occupational family — e.g. "product
-  manager" → *Industrial Production Managers* via "product"/"production") **→ `no_match`; do not
-  surface it.** This is the one that matters most: treating a collision as "confirm" would
-  resurrect **F7**, asking the user to confirm the exact wrong role we worked to suppress.
+- **weak collision** (the query token matched only as a *buried substring* — it falls inside a
+  larger word, never as a whole word, e.g. "product" inside "Produ**ction**" →
+  *Industrial Production Managers*) **→ `no_match`; do not surface it.** This is the one that
+  matters most: treating a collision as "confirm" would resurrect **F7**, asking the user to
+  confirm the exact wrong role we worked to suppress.
 - **weak near-miss** (a genuinely adjacent real role) **→ confirm / disclose** — name the single
   best guess and ask if it's the right direction; do **not** run transfer/gap or present a full
   answer until confirmed (no analysis on an unconfirmed premise).
@@ -60,11 +61,16 @@ user's term as fact either*.
   to confirm). Weak collision → the existing **`no_match`** path (the role is simply not
   surfaced). The gate is a new *trigger* for branches the contract already has (judge-arch:
   keep the contract lean).
-- **The collision-vs-near-miss boundary (the crux):** drop a weak match as a **collision** when it
-  shares only a surface token with the query and sits in a different SOC major family (the F7
-  case); surface it as a **near-miss** to confirm only when it is the same or an adjacent family
-  and plausibly what the user meant. Lane B reuses the collision logic it already runs for F7
-  (`isModifiedAliasCousin` / `nearMiss`); the gate generalises it.
+- **The collision-vs-near-miss boundary (the crux):** a weak match is a **collision** when the
+  query token matched only as a *buried substring* (inside a larger word, never whole-word) —
+  Lane A's `matchKind = substring`; it is a **near-miss** when it matched as a real alias,
+  crosswalk pin, or typo-fuzzy (`matchKind = alias | pin | fuzzy`). A description-only hit
+  (`matchKind = description`) is treated as a **near-miss** too — disclose and confirm, don't
+  silently drop. Lane B maps `matchKind → bucket`; the bucket **policy** stays in the domain
+  layer (judge-arch) while the match **facts** stay in Lane A. We deliberately do **not** use
+  SOC-major-family distance — that needs a resolved reference role a bare term doesn't have; the
+  buried-substring test is what actually catches F7 (verified live: all four Production Managers
+  return `substring`, while whole-word "Product Development Managers" returns `title`).
 - **Rivals offered on ambiguous: top 3**, plus the standing "or tell me more" path.
 - **Weak holds the analysis** — confirm before running transfer/gap (as F12 already does).
 - **Transition with both ends uncertain: resolve source first, one question at a time** — the
@@ -74,19 +80,22 @@ user's term as fact either*.
 
 ### Division of labour
 
-- **Lane A (data):** `confidence` (`strong`/`weak`) already rides on every match (source, target,
-  lookup headline; `matchByInterest` tags strong), so it is uniform as-is. Ambiguity is a property
-  of the *query*, not one match, so it is a separate additive helper
-  `detectAmbiguity(term) → { ambiguous, rivals }` — its own full whole-word survey returning one
-  representative rival per SOC family in deterministic SOC order. `findOccupations` keeps its
-  signature (no breaking envelope). The RIASEC interest path resolves a type, not a term, so it is
-  inherently non-ambiguous; its lexical topic goes through `detectAmbiguity` like any term.
+- **Lane A (data):** every match carries `confidence` (`strong`/`weak`), `matchKind`
+  (`title | substring | alias | pin | description | fuzzy`), `matchedVia`, `onet_soc_code` and
+  `title` — the facts the gate reads. `matchKind` is the computable collision input (buried
+  substring vs alias/fuzzy); true SOC-family distance is **not** computable for a bare term, so the
+  gate uses `matchKind`, not family distance. Ambiguity is a property of the *query*, not one match,
+  so it is a separate additive helper `detectAmbiguity(term) → { ambiguous, rivals }` — its own full
+  whole-word survey returning one representative per SOC family in deterministic SOC order;
+  `findOccupations` keeps its signature (no breaking envelope). The RIASEC interest path resolves a
+  type, not a term, so it is inherently non-ambiguous; its lexical topic goes through
+  `detectAmbiguity` like any term.
 - **Lane B (domain):** replace the scattered per-branch checks (no-source, inherited-source,
-  ambiguous-source, weak-target) with this one gate at each term→occupation point. Read
-  `match.confidence` and call `detectAmbiguity`; **own the collision-vs-near-miss split** on a weak
-  match (generalising the existing F7 `isModifiedAliasCousin` / `nearMiss` logic from `matchedVia`
-  + `onet_soc_code` + title). Consume the signal; never recompute relevance (that stays Lane A's —
-  judge-arch).
+  ambiguous-source, weak-target) with this one gate at each term→occupation point. Map
+  `match.matchKind → bucket` (title→strong, substring→collision, alias/pin/fuzzy/description→
+  near-miss) and call `detectAmbiguity` for the ambiguous case; **own the which-kind→which-bucket
+  policy** (it supersedes the ad-hoc F7 `isModifiedAliasCousin` / `nearMiss` checks, which this
+  generalises). Consume the signal; never recompute relevance (that stays Lane A's — judge-arch).
 - **Lane D (eval):** reconcile `expected_branch` to the 4-way policy (F8/F10/F11 may move;
   **F7 must stay `no_match`**; teacher-ux resolves to clarify) and add cases that assert the gate —
   collision → no_match, near-miss → confirm, ambiguous → clarify — **plus** strong-match controls
