@@ -587,36 +587,36 @@ function InterestPicker({
   options: InterestOption[];
   onChip: (q: string) => void;
 }) {
-  const [selected, setSelected] = useState<string[]>([]);
-  function toggle(id: string) {
-    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-  }
+  // Single-select: the domain resolves interest → exactly one O*NET RIASEC type, so the picker
+  // must send ONE label. A multi-select "choose any" sends several and dead-ends in a clarify loop.
+  const [selected, setSelected] = useState<string>("");
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!selected.length) return;
-    const labels = selected.map((id) => options.find((o) => o.id === id)?.label ?? id);
-    onChip(`I'm drawn to: ${labels.join(", ")}`);
+    if (!selected) return;
+    const label = options.find((o) => o.id === selected)?.label ?? selected;
+    onChip(`I'm drawn to: ${label}`);
   }
   return (
     <form className="interest-form" onSubmit={onSubmit}>
       <fieldset className="interest-picker">
-        <legend>Pick what pulls at you (choose any)</legend>
+        <legend>Pick what pulls at you</legend>
         {options.map((o) => {
           const fieldId = `interest-${o.id}`;
           return (
             <div key={o.id} className="interest-option">
               <input
                 id={fieldId}
-                type="checkbox"
-                checked={selected.includes(o.id)}
-                onChange={() => toggle(o.id)}
+                type="radio"
+                name="interest"
+                checked={selected === o.id}
+                onChange={() => setSelected(o.id)}
               />
               <label htmlFor={fieldId}>{o.label}</label>
             </div>
           );
         })}
       </fieldset>
-      <button type="submit" className="send interest-submit" disabled={!selected.length}>
+      <button type="submit" className="send interest-submit" disabled={!selected}>
         Show me careers
       </button>
     </form>
