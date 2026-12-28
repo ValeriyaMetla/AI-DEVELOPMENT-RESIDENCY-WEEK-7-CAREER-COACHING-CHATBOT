@@ -64,27 +64,34 @@
       "roles": ["Software Developers"]
     },
     "teacher-ux": {
+      "branch": "disambiguate",
+      "text": "\"Teacher\" covers several different O*NET occupations, and I don't want to guess the wrong starting point. Which is closest to where you're coming from — Elementary School Teachers, Secondary School Teachers, or a Postsecondary (college) teacher? And when you say UX, do you mean the design side or the research side? Once I know, I can show what genuinely transfers.",
+      "citations": [],
+      "roles": ["Elementary School Teachers", "Secondary School Teachers", "Postsecondary Teachers"]
+    },
+    "strong-transition-control": {
       "branch": "transition",
-      "text": "Moving from teaching toward UX, a lot transfers: Active Listening and Social Perceptiveness show up in both. The gap the target role needs more of is interaction-design skill and tool fluency. Typical entry is a bachelor's plus a portfolio. (Source: O*NET — Web and Digital Interface Designers)",
+      "text": "Moving from Registered Nurse to Nurse Practitioner builds directly on your clinical base: Active Listening, Monitoring, and Social Perceptiveness all carry over. The gap is advanced assessment, diagnosis, and prescribing authority, which the NP role needs at a higher level. Typical preparation is a master's or doctoral degree plus national certification. (Source: O*NET — Nurse Practitioners)",
       "citations": [
-        { "title": "Elementary School Teachers", "socCode": "25-2021.00" },
-        { "title": "Web and Digital Interface Designers", "socCode": "15-1255.00" }
+        { "title": "Registered Nurses", "socCode": "29-1141.00" },
+        { "title": "Nurse Practitioners", "socCode": "29-1171.00" }
       ],
-      "roles": ["Elementary School Teachers", "Web and Digital Interface Designers"],
+      "roles": ["Registered Nurses", "Nurse Practitioners"],
+      "targetTasks": ["Diagnose or treat acute health care problems such as illnesses, infections, and injuries.", "Prescribe medications based on efficacy, safety, and cost."],
       "context": {
         "source": {
-          "socCode": "25-2021.00",
-          "title": "Elementary School Teachers",
-          "skills": ["Instructing", "Active Listening", "Social Perceptiveness", "Speaking"],
-          "abilities": ["Oral Expression", "Oral Comprehension"],
-          "workActivities": ["Training and Teaching Others", "Establishing Interpersonal Relationships"]
+          "socCode": "29-1141.00",
+          "title": "Registered Nurses",
+          "skills": ["Active Listening", "Monitoring", "Social Perceptiveness", "Service Orientation"],
+          "abilities": ["Oral Comprehension", "Problem Sensitivity"],
+          "workActivities": ["Assisting and Caring for Others", "Documenting/Recording Information"]
         },
         "target": {
-          "socCode": "15-1255.00",
-          "title": "Web and Digital Interface Designers",
-          "skills": ["Active Listening", "Complex Problem Solving", "Programming", "Operations Analysis"],
-          "abilities": ["Oral Comprehension", "Visualization", "Originality"],
-          "workActivities": ["Interacting With Computers", "Thinking Creatively", "Designing"]
+          "socCode": "29-1171.00",
+          "title": "Nurse Practitioners",
+          "skills": ["Active Listening", "Critical Thinking", "Complex Problem Solving", "Judgment and Decision Making"],
+          "abilities": ["Deductive Reasoning", "Problem Sensitivity"],
+          "workActivities": ["Diagnosing or Prescribing Treatment", "Assisting and Caring for Others"]
         }
       }
     },
