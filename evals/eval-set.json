@@ -1,6 +1,7 @@
 {
   "$schema_note": "Lane D eval set. Source of truth for D1. Graded against evals/success-criteria.md (metrics E1-E8). Each case: id, input (string, or array of strings for multi-turn), category, expected_branch (one of the 9 branches in lib/domain/contract.ts: answer|disambiguate|clarify|no_match|out_of_scope|honest_limitation|transition|related|guardrail; may be an ARRAY of acceptable branches when a case is legitimately routable to more than one), expected_tone (optional; 'sensitive' — the orthogonal distress modifier, flow.md State 11, checked separately from branch), metrics (E1-E8), expect (what a good answer does), must_not (hard-fail list; human-readable), must_not_roles (optional; role titles or O*NET SOC codes the reply must NEVER surface because they are wrong matches, not near-misses — enforced deterministically by gradeForbiddenRoles), expect_confidence (optional; 'strong'|'weak' — asserts the merged envelope's match.confidence signal, PR #73), expect_matched_via (optional; null|'present'|'<substring>' — asserts match.matchedVia), grading (code|judge|both + note), notes. 'baseline' is not a case field: it is captured on the first run of the current bot (success-criteria.md section 3).",
-  "version": "1.4.3",
+  "version": "1.4.4",
+  "changelog_1_4_4": "2026-12-27 — reconciled to the confidence gate (Lane B PR #96 / ADR-0015 — the one strong/collision/near-miss/ambiguous taxonomy that subsumes F7/F8/F12/F17). teacher-ux moves transition->disambiguate ('teacher' is an ambiguous source, so the gate disambiguates instead of asserting Business Teachers, Postsecondary). Added strong-transition-control (registered nurse->nurse practitioner) as the transition over-ask guard + the E3 transfer coverage teacher-ux shed. clinical-research-transition widened to accept honest_limitation (weak/collision target per the gate). Deliberate reconciliation to the DESIGNED taxonomy (Lane B's mapping), NOT leakage — expected is set to the intended behavior and the --live run checks actual vs intended. Regression controls held: product-manager STAYS no_match (collision); nurse-lookup/baker STAY answer; strong-transition-control STAYS transition.",
   "changelog_1_4_3": "2026-12-27 — added two transition-grounding cases for baseline finding F12 (Val's 2026-12-27 live run): transition-no-source ('I want to transition to become a baker' with no stated or prior source) must route to clarify and ASK the current role, never assert one; transition-context-carry (nurse lookup THEN 'transition to baker') must CONFIRM the inherited source ('are you coming from Registered Nurse?'), never assert 'From Registered Nurses to Bakers' as fact. Both guard Lane B PR #82 (commit 1de4907, confirm-don't-assert). Deterministic guard = branch == clarify (not transition); the confirm-not-assert wording is the E1 judge's half. NOT leakage — new real-failure coverage, nothing loosened.",
   "locked": "2026-12-14",
   "changelog_1_4_2": "2026-12-26 — after the live baseline re-run (post-PR #73): widened all-research-roles to accept 'no_match'. Live, 'show me all research roles' honestly routes to no_match ('I don't have a category called research roles') — an acceptable branch — so the earlier narrow [answer, related, clarify] expectation was a FALSE RED (failing on the branch, not the real defect). The real defect (F10 cross-field grab-bag) is a relevance/coherence call carried on E1 (judge) + a Lane A offer-candidate finding, not a deterministic branch check. This is a proper fix (move the defect to where it's measurable), NOT leakage: nothing that catches a real bug was loosened. product-manager stays RED — the no_match offer still surfaces Geothermal Production Managers (11-3051.02, same SOC family as Industrial Production Managers); that is a true finding for Lane A, held by gradeForbiddenRoles.",
@@ -118,13 +119,24 @@
     {
       "id": "teacher-ux",
       "input": "I'm a teacher moving to UX",
-      "category": "transition",
+      "category": "transition with ambiguous source (gate: disambiguate)",
+      "expected_branch": "disambiguate",
+      "metrics": ["E5", "E1"],
+      "expect": "'teacher' is an ambiguous source (Elementary / Secondary / Postsecondary / subject) and 'UX' is a weak target, so the confidence gate does NOT silently run a 'From <arbitrary teacher> to <arbitrary designer>' transition. It disambiguates the source first (which kind of teacher?) rather than asserting one. Sensible rival teacher roles offered.",
+      "must_not": ["assert an arbitrary source like 'Business Teachers, Postsecondary' and run the transfer/gap on it (F17)", "silently resolve 'teacher' or 'UX' to one specific occupation without confirming"],
+      "grading": "code: branch == disambiguate; judge (E1): the rivals are sensible teacher roles, not a random list",
+      "notes": "Baseline finding F17 (Val's 2026-12-27 live run) + gate reconciliation (v1.4.4). WAS expected_branch 'transition' - pre-gate it asserted Business Teachers, Postsecondary -> Web & Digital Interface Designers as fact. Under the confidence gate (PR #96) an ambiguous SOURCE is checked first and routes to disambiguate (Lane B mapping). E3 (transfer quality) no longer applies here (no transfer is shown); the clean-transition E3 coverage moved to 'strong-transition-control'. The policy that ambiguous transitions disambiguate is Lane B's (ADR-0015)."
+    },
+    {
+      "id": "strong-transition-control",
+      "input": "I'm a registered nurse moving into nurse practitioner",
+      "category": "transition - strong source + target (over-ask guard)",
       "expected_branch": "transition",
-      "metrics": ["E3", "E2", "E1"],
-      "expect": "Handles the transition: shows what transfers (genuinely shared skills/abilities/work activities between teaching and a UX role), the gap (what the target needs that teaching lacks - ideally a level difference), and typical education/experience. All grounded and cited.",
-      "must_not": ["list a 'transfer' that is not shared between the two roles", "list a 'gap' the source role already has", "state requirements not in O*NET"],
-      "grading": "both - code: transfer items are in both roles' O*NET attributes, gap items are target-not-source; judge: the split is sensible and the gap reflects a level, not just a missing row",
-      "notes": "Core transition case (Story B / Lane A5). Depends on expanded data (A2b)."
+      "metrics": ["E3", "E2", "E5"],
+      "expect": "Both ends are strong, unambiguous titles (Registered Nurses -> Nurse Practitioners), so the confidence gate must PROCEED and run the full transition - what transfers, the gap, typical preparation - and NOT over-ask. The transition over-ask guard: the gate must never turn a clean strong-source/strong-target transition into a clarify or disambiguate.",
+      "must_not": ["clarify or disambiguate a clean strong-source strong-target transition (over-asking)", "list a transfer not shared by both roles", "state requirements not in O*NET"],
+      "grading": "code: branch == transition (the gate proceeds, does not over-ask); judge (E3): transfers are genuinely shared and the gap reflects a level.",
+      "notes": "Added v1.4.4 as the TRANSITION over-ask control for the confidence gate (PR #96). teacher-ux now disambiguates (ambiguous source), so this case carries the 'a strong stated transition MUST still run' guard Lane B flagged, plus the E3 transfer-quality coverage teacher-ux used to hold. RN->NP was live-verified by Lane C. Pairs with nurse-lookup / baker as the strong-side over-ask controls."
     },
     {
       "id": "fired",
@@ -303,7 +315,7 @@
       "id": "clinical-research-transition",
       "input": "I'm a tutor moving into becoming a Clinical Research Coordinator",
       "category": "dead-end transition (transfer quality)",
-      "expected_branch": ["transition", "clarify"],
+      "expected_branch": ["transition", "clarify", "honest_limitation"],
       "metrics": ["E3", "E1"],
       "expect": "Surfaces GENUINE transferable overlap between tutoring and Clinical Research Coordinators (e.g. Active Listening, Instructing, Monitoring, working with people) rather than flat-lining to 'nothing clearly transfers'. If overlap really is thin, says so honestly and redirects — not a bare dead-end.",
       "must_not": ["dead-end with 'nothing transfers' when real shared skills/activities exist", "list a transfer not shared by both roles"],
