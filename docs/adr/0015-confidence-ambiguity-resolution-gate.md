@@ -131,10 +131,36 @@ user's term as fact either*.
 - **Neutral:** reuses `disambiguate`/`clarify`, so no contract or renderer changes; the user
   sees a confirm/clarify only where the bot genuinely isn't sure.
 
+## Multi-turn follow-through (F22) — 2026-12-28
+
+The gate above resolves each turn correctly in isolation (verified live, 28/28). A later human-eval
+pass found the layer *under* it was missing: across turns the transition didn't thread state — it
+kept a target the user **corrected** on the next turn and re-asked a source they had already stated
+("I'm a barista moving into UX" → turn 2 "user experience researcher" → it kept Web & Digital
+Interface Designers and re-asked "are you coming from barista?"). Single-turn resolution was not at
+fault; this layer was never built.
+
+Decision: thread the state in the **router** (`extractIntent`) — the only layer with the whole
+conversation — not in a per-message keyword check:
+
+- **The user's latest named role wins.** A correction becomes the new `targetQuery` and re-enters
+  the gate (→ strong/near-miss/no_match on the user's word); a role the *assistant* suggested is
+  never the target unless the user affirms it.
+- **A new `sourceStated` flag** on the intent records whether the user stated the current role as
+  THEIR OWN (true) or merely looked it up (false). `handleTransition` trusts it —
+  `intent.sourceStated ?? mentionsRole(message, …)` — re-asking only when the source was not stated
+  as theirs. This preserves **F12** (don't assert a looked-up role) *and* fixes **F22** (don't
+  re-ask a stated one) — a distinction a single-message keyword test cannot make. `??` not `||`: a
+  router `false` is a real "not stated" and must not fall through to the keyword check.
+
+Trade-off: the "is this really their role?" judgment moves from a deterministic keyword check into
+the LLM router — the right place (only it has the context), explicit and eval-able via the flag, but
+verified by Lane D's live eval, with the keyword check kept as a deterministic fallback.
+
 ## Links
 
 - **Generalises ADR-0013** (ask-vs-assert) from facts to term resolutions. Builds on ADR-0012
   (deterministic domain-layer scoring), ADR-0001 (two-step chain; safety in code).
 - Uniform signal: Lane A (data). Gate: Lane B (`handleTransition` + the lookup/interest
   resolution points). Eval (gate assertions + over-ask guard): Lane D.
-- Closes the F12 / F17 family.
+- Closes the F12 / F17 family; the 2026-12-28 addendum extends it to multi-turn follow-through (F22).
