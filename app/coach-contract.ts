@@ -34,6 +34,10 @@ export type OccupationDetail = {
   tasks?: string[];
   /** The role's actual tools/software. Optional; absent or empty → the Tools section is hidden. */
   technologySkills?: TechnologySkill[];
+  /** F20: the role's OWN typical education (O*NET 2.D distribution), most-common first.
+   *  Descriptive, not a requirement; percent/rank describe the role, not the person (responsible-ai).
+   *  Optional; absent or empty → the education section is hidden. Mirrors the domain contract exactly. */
+  education?: { level: string; percent: number | null; rank: number | null }[];
   preparation?: string;
 };
 
