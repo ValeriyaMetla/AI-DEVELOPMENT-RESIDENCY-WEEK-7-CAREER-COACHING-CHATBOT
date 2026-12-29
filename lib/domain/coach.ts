@@ -87,6 +87,10 @@ type Intent = {
   topicQuery?: string; //       interest_match concrete keyword
   sourceQuery?: string; //      transition: the role moving FROM
   targetQuery?: string; //      transition: the role moving TO
+  sourceStated?: boolean; //    transition (F22): true only if the user stated the source as THEIR
+  //                            OWN current role somewhere in the conversation, not merely looked
+  //                            it up — lets the handler carry a stated source across turns (F22)
+  //                            without re-asserting an inherited/looked-up one (F12).
   ambiguousTerm?: string; //    disambiguate: the term
   readings?: string[]; //       disambiguate: candidate meanings (categories)
   guardrailKind?: "pay" | "outcome" | "rating" | "comparison";
@@ -112,6 +116,7 @@ Also set:
 - "riasecType": for interest_match — exactly one of Realistic, Investigative, Artistic, Social, Enterprising, Conventional.
 - "topicQuery": for interest_match — the most concrete activity keyword (e.g. "pastry").
 - "sourceQuery"/"targetQuery": for transition.
+- "sourceStated": for transition — true ONLY if the user has stated that current role as THEIR OWN somewhere in the conversation ("I'm a barista…", "I work as a teacher"). false if it's a role they merely asked about ("what does a nurse do?") or that you inferred. When unsure, false.
 - "ambiguousTerm"/"readings": for disambiguate.
 - "guardrailKind": for guardrail.
 - "greeting": for out_of_scope — true if the message is a hello or opener rather than an off-topic request.
@@ -120,6 +125,8 @@ Also set:
 Guidance for riasecType: hands-on/outdoors/building -> Realistic; research/analysis/science/data -> Investigative; creative/design/art/writing -> Artistic; helping/teaching/caring -> Social; leading/selling/business -> Enterprising; organizing/records/detail -> Conventional.
 
 FOLLOW-UPS: the conversation so far may precede the latest message. Classify the LATEST message, using earlier turns to resolve references ("it", "that one", "what about the education?"). For a follow-up asking about an ATTRIBUTE (education, skills, tasks, pay) of a role discussed earlier, set "occupationQuery" to THAT role's name ALONE — do NOT append the attribute word. Example: earlier turns were about "data analyst"; latest is "what about the education?" -> {"intent":"occupation_info","occupationQuery":"data analyst"} (NOT "data analyst education").
+
+MULTI-TURN TRANSITIONS: if an earlier turn established a move (a current role and/or a target) and the latest message names a role, treat the latest message as CORRECTING or SUPPLYING the target of that same move: set "intent":"transition", set "targetQuery" to the role the USER just named, and carry "sourceQuery" from the current role the user stated earlier. The user's latest named role always wins — a role YOU (the assistant) suggested is NOT the target unless the user affirms it. Example: turn 1 "I'm a barista moving into UX design" (you offered Web & Digital Interface Designers); latest "actually, user experience researcher" -> {"intent":"transition","sourceQuery":"barista","targetQuery":"user experience researcher","sourceStated":true}. Do NOT keep your earlier suggestion as the target, and do NOT re-ask a source the user already stated.
 
 Output JSON only.`;
 
@@ -864,11 +871,14 @@ async function handleTransition(
 
   const sourceQuery = intent.sourceQuery?.trim();
 
-  // F12 grounding: a transfer map is only honest about a current role the user STATED in
-  // THIS message. A role carried over from earlier turns — e.g. one they merely LOOKED UP
-  // ("what does a registered nurse do?") — must never be asserted as their job. Gate before
-  // the heavy reads: no source at all -> ask for it; an inherited source -> confirm it,
-  // never run the analysis on an unconfirmed premise (the nurse->baker grounding bug).
+  // F12 + F22 grounding: a transfer map is only honest about a current role the user actually
+  // STATED as their own. The router judges this across the whole conversation via `sourceStated`
+  // — it tells "I'm a barista moving to UX" (stated; carry it across turns, don't re-ask: F22)
+  // from "what does a registered nurse do?" (merely looked up; confirm before asserting: F12),
+  // which a single-message keyword check cannot. Fall back to that keyword check when the flag is
+  // absent (parse failure / older payloads) — the conservative F12 behavior. `??` not `||`: a
+  // router `false` is a real "not stated" and must NOT fall through to the keyword check.
+  // Gate before the heavy reads: no source -> ask; a source not stated as theirs -> confirm it.
   if (!sourceQuery) {
     return {
       branch: "clarify",
@@ -877,7 +887,8 @@ async function handleTransition(
       roles: [],
     };
   }
-  if (!mentionsRole(message, sourceQuery)) {
+  const sourceStated = intent.sourceStated ?? mentionsRole(message, sourceQuery);
+  if (!sourceStated) {
     return {
       branch: "clarify",
       text: `Before I map the move into ${target.title}: are you coming from ${sourceQuery} right now? You mentioned it earlier, but I don't want to assume it's your current role. Tell me the job you're in now and I'll show what transfers.`,
