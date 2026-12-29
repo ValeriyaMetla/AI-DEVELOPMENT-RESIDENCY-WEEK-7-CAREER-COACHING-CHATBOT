@@ -85,6 +85,11 @@ export type OccupationBlock = {
     tasks?: string[];
     technologySkills?: { tool: string; hot: boolean; inDemand: boolean }[]; // the role's real
     //                        tools (F16); pre-sorted, capped; absent/empty → UI hides the block
+    // F20: the role's OWN typical education (O*NET Education 2.D distribution), most-common first
+    // (rank 1 = typical entry level). DESCRIPTIVE — percent = share of workers who report that
+    // level, NOT a legal requirement. Render as a distribution (entry level + alternate paths);
+    // absent/empty → fall back to `preparation` (the de-exampled Job-Zone text), never silent.
+    education?: { level: string; percent: number | null; rank: number | null }[];
     preparation?: string;
   };
   nextSteps?: Chip[]; //       e.g. "See what transfers" → routes to transition

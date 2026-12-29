@@ -374,6 +374,10 @@ function profileToBlock(p: OccupationProfile): OccupationBlock {
       technologySkills: p.technologySkills.length
         ? p.technologySkills.map((t) => ({ tool: t.tool, hot: t.hot, inDemand: t.inDemand }))
         : undefined,
+      // F20: the role's own education distribution (structured) for a rich card render; Lane G
+      // prefers this and suppresses `preparation` when it's present. Empty → undefined so the card
+      // falls back to the de-exampled `preparation` text below ("demote, don't drop").
+      education: p.education.length ? p.education : undefined,
       preparation: preparationText(p) || undefined,
     },
     nextSteps: nextStepChips(p.title),
