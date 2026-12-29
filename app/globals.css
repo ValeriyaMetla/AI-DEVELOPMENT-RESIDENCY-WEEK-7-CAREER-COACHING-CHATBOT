@@ -535,6 +535,74 @@ h3 {
   padding-left: 1.25rem;
 }
 
+/* --- F20: role education distribution (inside the expander) ---------------- */
+
+.occ-education {
+  margin: 0.4rem 0;
+}
+
+.occ-edu-head {
+  margin: 0 0 0.5rem;
+}
+
+.occ-edu-level {
+  font-weight: 600;
+}
+
+.occ-edu-bars {
+  list-style: none;
+  margin: 0 0 0.45rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.occ-edu-bar {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) 1fr 2.5rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.occ-edu-barlabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.occ-edu-track {
+  height: 0.5rem;
+  background: #ebe4da;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.occ-edu-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.occ-edu-fill--alt {
+  background: #a7c9bf;
+}
+
+.occ-edu-pct {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.occ-edu-src {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+  opacity: 0.85;
+}
+
 /* --- citation chips -------------------------------------------------------- */
 
 .cite-list {

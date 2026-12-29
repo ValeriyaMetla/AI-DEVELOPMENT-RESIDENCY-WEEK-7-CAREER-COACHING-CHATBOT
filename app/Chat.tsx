@@ -698,6 +698,7 @@ function OccupationCard({ occ, onChip }: { occ: OccupationBlock; onChip: (q: str
     occ.detail &&
     (occ.detail.skills?.length ||
       occ.detail.knowledge?.length ||
+      occ.detail.education?.length ||
       occ.detail.preparation);
   return (
     <article className="occ-card">
@@ -746,7 +747,9 @@ function OccupationCard({ occ, onChip }: { occ: OccupationBlock; onChip: (q: str
               <strong>Knowledge:</strong> {occ.detail.knowledge.join(", ")}
             </p>
           ) : null}
-          {occ.detail?.preparation ? (
+          {occ.detail?.education?.length ? (
+            <EducationBreakdown education={occ.detail.education} />
+          ) : occ.detail?.preparation ? (
             <p>
               <strong>Typical preparation:</strong> {occ.detail.preparation}
             </p>
@@ -777,6 +780,43 @@ function OccupationCard({ occ, onChip }: { occ: OccupationBlock; onChip: (q: str
 // ---- Shared: citation chip + prose fallback --------------------------------
 
 // A labelled evidence chip. Carries real text (not colour alone) — accessibility rule 3.
+type EducationLevel = NonNullable<NonNullable<OccupationBlock["detail"]>["education"]>[number];
+
+// Option C (F20): the role's OWN typical education as a headline entry level plus the distribution
+// of alternate levels, so a career-changer sees education as a range of real routes in, not a single
+// gate. Rendered only when detail.education is present; otherwise the card shows detail.preparation
+// (Lane B's de-exampled Job-Zone fallback). Grounded in O*NET Education (element 2.D).
+function EducationBreakdown({ education }: { education: EducationLevel[] }) {
+  const typical = education[0];
+  const bars = education.filter((e) => e.percent != null).slice(0, 4);
+  return (
+    <div className="occ-education">
+      <p className="occ-edu-head">
+        <strong>Typical education:</strong> most enter with{" "}
+        <span className="occ-edu-level">{typical.level}</span>
+        {typical.percent != null ? ` (${typical.percent}%)` : ""}.
+      </p>
+      {bars.length > 1 ? (
+        <ul className="occ-edu-bars">
+          {bars.map((e, i) => (
+            <li key={i} className="occ-edu-bar">
+              <span className="occ-edu-barlabel">{e.level}</span>
+              <span className="occ-edu-track" aria-hidden="true">
+                <span
+                  className={`occ-edu-fill${i === 0 ? "" : " occ-edu-fill--alt"}`}
+                  style={{ width: `${e.percent}%` }}
+                />
+              </span>
+              <span className="occ-edu-pct">{e.percent}%</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="occ-edu-src">O*NET Education distribution (element 2.D)</p>
+    </div>
+  );
+}
+
 function CitationChip({ citation }: { citation: Citation }) {
   return (
     <p className="cite-chip">
