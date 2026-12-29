@@ -32,3 +32,4 @@ Short, immutable records of the decisions that are costly to reverse on this pro
 | [0013](0013-conversational-no-dead-end-replies.md) | Conversational no-dead-end replies; the ask-vs-assert boundary | Accepted |
 | [0014](0014-landing-then-chat-two-states.md) | Separate the marketing landing from the chat tool (two in-page states) | Accepted |
 | [0015](0015-confidence-ambiguity-resolution-gate.md) | One confidence/ambiguity gate on every term→occupation resolution | Accepted |
+| [0016](0016-false-friend-semantic-relevance-gate.md) | Semantic relevance gate for false-friend no-match offers (LLM now, embeddings later) | Accepted |

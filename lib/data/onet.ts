@@ -7,6 +7,7 @@ import {
   canonicalSocFor,
   wordMatchRank,
   pickAmbiguityReps,
+  seedSharesQueryToken,
 } from "./keywords";
 
 /**
@@ -62,6 +63,16 @@ export type OccupationMatch = {
   // How the match was reached (see MatchKind) — the provenance the gate uses to tell a collision
   // from a near-miss. Additive; may be absent on matches from before this was added.
   matchKind?: MatchKind;
+  // CHEAP lexical pre-filter, set only on the SEED of a no-match "closest roles" offer (the
+  // no-strong branch of findOccupationsWithRelated): true when the seed's own title shares no
+  // content word with the query, so the offer MIGHT be a false-friend cluster ("growth hacker" →
+  // Forest & Conservation Workers) rather than a real neighbourhood ("social media manager" →
+  // Public Relations Managers). It is a TRIGGER for the coach's semantic relevance gate, NOT a
+  // verdict — the gate (not this flag) decides keep vs suppress, so a differently-worded real match
+  // ("ethical hacker" → Computer Programmers) is flagged here yet KEPT by the gate. Absent on strong
+  // hits and non-seed matches. Canonical fact: seedSharesQueryToken(); this field carries it on the
+  // offer seed for convenience. See ADR-0016.
+  noSemanticSeed?: boolean;
 };
 
 // Whether a vague term named several materially-different occupations (a role FAMILY), so the coach
@@ -831,7 +842,12 @@ export async function findOccupationsWithRelated(
   const seed = direct[0];
   const related = await getRelatedOccupations(seed.onet_soc_code, limit);
   const seen = new Set<string>([seed.onet_soc_code]);
-  const out: OccupationMatch[] = [seed];
+  // Tag the seed with the cheap lexical pre-filter (ADR-0016): true when the seed's title shares no
+  // word with the query, so this offer MIGHT be a false-friend cluster and the coach should run its
+  // semantic relevance gate before surfacing it. A verdict is the gate's job, not this flag's.
+  const out: OccupationMatch[] = [
+    { ...seed, noSemanticSeed: !seedSharesQueryToken(query, seed.title) },
+  ];
   for (const r of related) {
     if (out.length >= limit) break;
     if (seen.has(r.onet_soc_code)) continue;
