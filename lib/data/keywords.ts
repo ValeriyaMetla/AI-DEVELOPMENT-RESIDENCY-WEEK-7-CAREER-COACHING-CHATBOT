@@ -50,6 +50,32 @@ export function keywords(query: string): string[] {
   return out;
 }
 
+// A coarse singular form for token comparison — strips a single trailing "s" (not "ss"), so
+// "managers"→"manager", "nurses"→"nurse", "chefs"→"chef" compare equal to the singular a user
+// typed. Not linguistically complete (leaves "business" alone), just enough that plural/singular
+// doesn't hide a genuinely shared word. Used only by seedSharesQueryToken.
+function singular(word: string): string {
+  return word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
+}
+
+// Does the seed occupation's OWN title share a meaningful content word with the query? A no-match
+// "closest roles" offer whose seed shares a real word with the query ("social media MANAGER" →
+// Public Relations MANAGERS) has a genuine lexical anchor; one that shares none ("growth hacker" →
+// Forest and Conservation Workers, reached only through a fluke "Growth Hacker" reported title) may
+// be a FALSE-FRIEND cluster — lexically adjacent, semantically unrelated.
+//
+// This is a CHEAP lexical pre-filter, NOT a verdict. It cannot tell a false friend from a real role
+// O*NET simply titles with different words ("ethical hacker" → Computer Programmers shares no word
+// yet is a real match) — no lexical signal can (see ADR-0016). Its only job is to say which offers
+// are lexically ungrounded and therefore WARRANT a semantic relevance check (the coach's LLM gate);
+// a lexically-anchored offer skips that check. It errs toward "shares" (returns true) when the query
+// has no usable tokens, so an empty/stopword query never triggers suppression downstream.
+export function seedSharesQueryToken(query: string, seedTitle: string): boolean {
+  const q = new Set(keywords(query).map(singular));
+  if (q.size === 0) return true;
+  return keywords(seedTitle).some((w) => q.has(singular(w)));
+}
+
 // The high-signal acronym search terms for a tokenized query, in precision order — each
 // acronym's alias phrase first (the clean match), then the bare acronym. Empty when the query
 // carries no known acronym. The keyword tier searches these BEFORE the generic keywords, so a

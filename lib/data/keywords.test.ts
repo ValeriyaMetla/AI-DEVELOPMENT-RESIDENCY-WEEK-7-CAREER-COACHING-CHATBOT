@@ -15,6 +15,7 @@ import {
   wordMatchRank,
   pickAmbiguityReps,
   socFamily,
+  seedSharesQueryToken,
 } from "./keywords";
 
 // Synthetic O*NET title rows for the ambiguity tests (real SOC codes + titles).
@@ -132,4 +133,21 @@ test("whole-word matches confined to ONE family are not ambiguous (threshold gua
     { onet_soc_code: "29-1141.03", title: "Critical Care Nurses" },
   ];
   assert.equal(pickAmbiguityReps("nurses", oneFamily).ambiguous, false);
+});
+
+test("seedSharesQueryToken clears a lexically-anchored seed, flags an ungrounded one (ADR-0016)", () => {
+  // Anchored: the seed title shares a real word with the query → NOT flagged → no semantic check.
+  assert.equal(seedSharesQueryToken("social media manager", "Public Relations Managers"), true); // manager↔managers
+  assert.equal(seedSharesQueryToken("pastry chef", "Chefs and Head Cooks"), true); // chef↔chefs
+  assert.equal(seedSharesQueryToken("registered nurse", "Registered Nurses"), true); // plural fold
+
+  // Ungrounded: the seed shares NO word → flagged → the offer warrants the coach's semantic gate.
+  assert.equal(seedSharesQueryToken("growth hacker", "Forest and Conservation Workers"), false);
+  // A real match O*NET titles with different words is ALSO flagged here — by design: this filter
+  // only routes it to the gate, which KEEPS it. The flag is a trigger, never a verdict.
+  assert.equal(seedSharesQueryToken("ethical hacker", "Computer Programmers"), false);
+
+  // No usable query tokens (all stopwords) → err toward "anchored" so a stopword query is never
+  // auto-routed to suppression.
+  assert.equal(seedSharesQueryToken("a job", "Forest and Conservation Workers"), true);
 });
