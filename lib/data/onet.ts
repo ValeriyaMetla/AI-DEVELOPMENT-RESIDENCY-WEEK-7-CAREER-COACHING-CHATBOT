@@ -797,17 +797,54 @@ export async function findOccupationsWithRelated(
   limit = 6,
 ): Promise<OccupationMatch[]> {
   const direct = await findOccupations(query, limit);
-  if (direct.length === 0 || direct.length >= limit) return direct;
+  if (direct.length === 0) return direct;
 
-  const seen = new Set(direct.map((d) => d.onet_soc_code));
-  const related = await getRelatedOccupations(direct[0].onet_soc_code, limit);
+  const hasStrong = direct.some((d) => d.confidence === "strong");
 
-  const out: OccupationMatch[] = [...direct];
+  // STRONG, confident hit present: the lexical results ARE the answer set, so don't dilute them —
+  // only reach for related neighbours to pad a THIN set (A4 recall for a loose query like "baker",
+  // where the exact hit plus a few neighbours beats a near-empty result). A full set stands as is.
+  if (hasStrong) {
+    if (direct.length >= limit) return direct;
+    const seen = new Set(direct.map((d) => d.onet_soc_code));
+    const related = await getRelatedOccupations(direct[0].onet_soc_code, limit);
+    const out: OccupationMatch[] = [...direct];
+    for (const r of related) {
+      if (out.length >= limit) break;
+      if (seen.has(r.onet_soc_code)) continue;
+      seen.add(r.onet_soc_code);
+      out.push({ onet_soc_code: r.onet_soc_code, title: r.title, description: r.description });
+    }
+    return out;
+  }
+
+  // NO strong hit — this IS the no-match "closest roles" offer, and the direct set is weak
+  // word-matches that collide on a shared token ("social" → Social Scientists / Social Science
+  // Research Assistants for "social media manager"). Ranking those by lexical accident buries the
+  // genuine adjacents. General rule: a dead-end offer is the RELATED NEIGHBOURHOOD of the best
+  // seed, not the raw collisions. Seed from direct[0] (the highest-tier hit — e.g. Public
+  // Relations Managers, reached via the "Social Media Manager" reported title), lead with its
+  // O*NET related occupations (curated adjacents: PR Specialists, Advertising & Promotions
+  // Managers, Marketing…), then backfill with any remaining weak hits. Collisions that aren't in
+  // the neighbourhood fall off the cap instead of filling it (F21). Related neighbours carry no
+  // confidence, so they read as weak and never masquerade as a direct hit (see coach handling).
+  const seed = direct[0];
+  const related = await getRelatedOccupations(seed.onet_soc_code, limit);
+  const seen = new Set<string>([seed.onet_soc_code]);
+  const out: OccupationMatch[] = [seed];
   for (const r of related) {
     if (out.length >= limit) break;
     if (seen.has(r.onet_soc_code)) continue;
     seen.add(r.onet_soc_code);
     out.push({ onet_soc_code: r.onet_soc_code, title: r.title, description: r.description });
+  }
+  // Backfill any remaining slots with the leftover weak hits, preserving their order — so a query
+  // whose seed has few/no related edges still returns a non-empty set (never worse than before).
+  for (const d of direct) {
+    if (out.length >= limit) break;
+    if (seen.has(d.onet_soc_code)) continue;
+    seen.add(d.onet_soc_code);
+    out.push(d);
   }
   return out;
 }
