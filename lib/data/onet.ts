@@ -104,6 +104,14 @@ export type OccupationProfile = OccupationMatch & {
   // O*NET Hot Technology; `inDemand` = frequently required for this role. Surfaced in-demand/hot
   // first. Empty for occupations O*NET lists no tools for.
   technologySkills: { tool: string; category: string | null; hot: boolean; inDemand: boolean }[];
+  // The role's OWN typical entry education (O*NET Education, element 2.D "Required Level of
+  // Education"): the distribution across levels, `rank` 1 = most common (Dental Hygienists →
+  // Associate's Degree, 75%), `percent` = share of respondents at that level. Ordered
+  // most-common first. DISTINCT from `jobZone.education`, which is the generic Job-Zone
+  // narrative shared by every role in the zone (and can illustrate one role with another's
+  // example) — use THIS for role-specific, cited "typically needs…" advice. Empty if O*NET
+  // lists no education distribution for the occupation.
+  education: { level: string; percent: number | null; rank: number | null }[];
 };
 
 // One rated O*NET attribute (a skill, ability, or work activity) with both scales. `label`
@@ -484,7 +492,7 @@ export async function getOccupationProfile(
   if (occ.error) throw new Error(`getOccupationProfile(occupation): ${occ.error.message}`);
   if (!occ.data) return null;
 
-  const [skills, knowledge, tasks, interests, jz, techSkills] = await Promise.all([
+  const [skills, knowledge, tasks, interests, jz, techSkills, edu] = await Promise.all([
     supabase
       .from("occupation_skills")
       .select("skill, importance")
@@ -524,9 +532,17 @@ export async function getOccupationProfile(
       .order("hot", { ascending: false })
       .order("tool", { ascending: true })
       .limit(topN),
+    // The role's own typical education (O*NET Education 2.D), most-common level first, so the
+    // coach can state "typically needs X" grounded in THIS role, not the generic Job-Zone blurb.
+    // Unbounded: the distribution is a handful of levels per occupation.
+    supabase
+      .from("occupation_education")
+      .select("education_level, percent, rank")
+      .eq("onet_soc_code", code)
+      .order("rank", { ascending: true }),
   ]);
 
-  for (const r of [skills, knowledge, tasks, interests, jz, techSkills]) {
+  for (const r of [skills, knowledge, tasks, interests, jz, techSkills, edu]) {
     if (r.error) throw new Error(`getOccupationProfile(detail): ${r.error.message}`);
   }
 
@@ -558,6 +574,11 @@ export async function getOccupationProfile(
       category: t.category,
       hot: t.hot,
       inDemand: t.in_demand,
+    })),
+    education: (edu.data ?? []).map((e) => ({
+      level: e.education_level,
+      percent: e.percent,
+      rank: e.rank,
     })),
   };
 }
